@@ -60,6 +60,11 @@ jobs:
           ./project release "$RUNNER_TEMP/sdk-release"
           ./project check
           git diff --exit-code HEAD
+      - name: QA-04 independent artifact integrity
+        if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tests/qa04-artifact-integrity.sh "$RUNNER_TEMP/sdk-release"
       - name: Save verified staging files on manual runs
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
