@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-05 — Protocol encoding, completed 2026-12-13 UTC
+
+- Candidate `4fd0ace1ab9fbeea2445e6932b7233bf2ee6989a`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129322627), job 151128420785. Synthetic literal golden vectors passed for headers, protobuf, unknown fields, limits and timestamps. 144 round-trip/fragmentation cases across six channels passed. Full existing SDK regression and original-file guard passed.
+- Representative implemented wire paths only; no physical receiver or OEM credential verification. Two existing credential-dependent regression cases remain excluded. QA-02, QA-04 and manual artifact upload were conditionally skipped, not counted as new passes. Only additive tests/docs and CI wiring changed; QA-05 PASS. Next QA-06.
+
 ### QA-04 — Artifact integrity, completed 2026-12-13 UTC
 
 - Candidate `47ce6ce77858b9e88ca8d10bf5e9a26157c0071a`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49128437315), job 151125587555. Existing SDK regression and staging succeeded, followed by independent clean build and adapter compilation. Archive layout, CRC, manifest, class/resource payloads, Kotlin metadata, duplicate detection and rebuilt/staged AAR equality checks passed.

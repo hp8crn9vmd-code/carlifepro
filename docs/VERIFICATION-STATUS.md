@@ -4,18 +4,18 @@
 
 ## Checkpoint
 
-- Current reviewed source: `47ce6ce77858b9e88ca8d10bf5e9a26157c0071a`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 files).
+- Current reviewed source: `4fd0ace1ab9fbeea2445e6932b7233bf2ee6989a`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 files).
 - Existing evidence: Main verification passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. JAR, full AAR (local only), adapter AAR hashes match.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **4/38 software, 0/4 physical; 4/42 total**. P00 completed; next: P01 / QA-05.
+- New roadmap acceptance: **5/38 software, 0/4 physical; 5/42 total**. P00 completed; next: P01 / QA-06.
 
 ## Phase dashboard
 
 | Phase | Status | Passed / planned |
 |---|---|---|
 | P00 Baseline and scope | PASS | 4/4 |
-| P01 Protocol and trust | NOT_RUN | 0/5 |
+| P01 Protocol and trust | IN_PROGRESS | 1/5 |
 | P02 Transport and discovery | NOT_RUN | 0/4 |
 | P03 Media, display and input | NOT_RUN | 0/9 |
 | P04 Recovery and performance | NOT_RUN | 0/8 |
@@ -32,7 +32,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-02 | P00 | Reproducible build | PASS | [3/3 independent builds and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49126386068) |
 | QA-03 | P00 | Dependency verification | PASS | [Controlled HTTPS, warm cache, offline hashes and regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49127665567) |
 | QA-04 | P00 | Artifact integrity | PASS | [Independent package and historical export verification](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49128437315) |
-| QA-05 | P01 | Protocol encoding | NOT_RUN | — |
+| QA-05 | P01 | Protocol encoding | PASS | [Golden vectors and 144 round-trip cases; full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129322627) |
 | QA-06 | P01 | Protocol fuzzing | NOT_RUN | — |
 | QA-07 | P01 | Handshake matrix | NOT_RUN | — |
 | QA-08 | P01 | Authentication | NOT_RUN | — |
