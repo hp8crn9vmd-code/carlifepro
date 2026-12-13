@@ -38,6 +38,17 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
+      - name: Restore locked SDK dependencies
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: sdk/.deps
+          key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('tools/dependency_cache.py', 'dependencies', 'dependencies.sha256', 'integration/robolectric.lock', 'sdk/tests.sha256', 'sdk/robolectric.lock') }}
+      - name: Test dependency cache safeguards
+        run: python3 tests/test_dependency_cache.py
+      - name: Prepare and verify locked SDK dependencies
+        run: |
+          python3 tools/dependency_cache.py
+          python3 tools/dependency_cache.py --offline
       - name: Verify and stage the SDK
         run: |
           unset ANDROID_HOME
