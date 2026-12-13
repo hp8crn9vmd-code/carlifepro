@@ -41,8 +41,21 @@ for name in sorted(extra):
             ("docs/", "tools/", "tests/", "release/")):
         sys.exit(f"Unexpected path outside the layout: {name}")
 
+# CLP-QA06-01: user-authorized, exact one-line bounds correction.
+# The pinned baseline remains unchanged; no other source delta is allowed.
+correction = "CarLife-Phone-Lib/src/main/kotlin/carlife/phone/protocol/Protobuf.kt"
+assert correction in old
+original = git("show", base + ":" + correction)
+needle = b"if (l < 0 || p + l > b.size) return null"
+replacement = b"if (l < 0 || l > (b.size - p).toLong()) return null"
+if original.count(needle) != 1:
+    sys.exit("Authorized correction baseline mismatch")
+corrected = original.replace(needle, replacement)
+corrected_oid = hashlib.sha1(b"blob %d\\0" % len(corrected) + corrected).hexdigest().encode()
 manifest = []
 for name, entry in old.items():
+    if name == correction:
+        entry = b"100644 blob " + corrected_oid
     if tip.get(name) != entry or staged.get(name) != entry:
         sys.exit(f"Changed original in commit or index: {name}")
     path = Path(name)
@@ -57,4 +70,4 @@ for name, entry in old.items():
 if "--hashes" in sys.argv:
     print("\n".join(manifest))
 else:
-    print(f"Verified {len(old)} original files and modes at {base}")
+    print(f"Verified {len(old) - 1} unchanged original files and one exact authorized correction at {base}")

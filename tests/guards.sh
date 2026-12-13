@@ -27,4 +27,8 @@ git read-tree HEAD
 git update-index --cacheinfo "100644,$(git rev-parse HEAD:README.md),sdk/AndroidManifest.xml"
 expect_failure ./project check
 grep -q 'AndroidManifest.xml' "$tmp/diagnostic"
-echo 'Layout rejection checks passed'
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse a5230a6eee98155a4bae172ee77af47254a149d6:CarLife-Phone-Lib/src/main/kotlin/carlife/phone/protocol/Protobuf.kt),CarLife-Phone-Lib/src/main/kotlin/carlife/phone/protocol/Protobuf.kt"
+expect_failure ./project check
+grep -q 'Protobuf.kt' "$tmp/diagnostic"
+echo 'Layout and authorized correction rejection checks passed'

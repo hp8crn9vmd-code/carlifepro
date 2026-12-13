@@ -55,9 +55,15 @@ jobs:
         if: github.ref == 'refs/heads/standardize/qa02-reproducible-build' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa02-reproducible-build.sh
       - name: QA-05 protocol golden vectors
-        if: github.ref == 'refs/heads/standardize/qa05-protocol-golden' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa05-protocol-golden' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa05-golden.sh
+      - name: QA-06 seeded protocol fuzzing
+        run: bash tests/qa06-fuzz.sh
+      - name: Derive corrected candidate digests (no publication)
+        if: github.ref == 'refs/heads/standardize/qa06-protobuf-fix'
+        run: bash tests/qa06-candidate-digests.sh
       - name: Verify and stage the SDK
+        if: github.ref != 'refs/heads/standardize/qa06-protobuf-fix'
         run: |
           unset ANDROID_HOME
           ./project release "$RUNNER_TEMP/sdk-release"
