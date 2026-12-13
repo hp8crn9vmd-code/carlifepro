@@ -57,6 +57,9 @@ jobs:
       - name: QA-05 protocol golden vectors
         if: github.ref == 'refs/heads/standardize/qa05-protocol-golden' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa05-golden.sh
+      - name: QA-06 seeded protocol fuzzing
+        if: github.ref == 'refs/heads/standardize/qa06-protocol-fuzz' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa06-fuzz.sh
       - name: Verify and stage the SDK
         run: |
           unset ANDROID_HOME
