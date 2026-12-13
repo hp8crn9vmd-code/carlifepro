@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-10 — Simulated USB transport, 2026-12-13 UTC
+
+- Candidate `feb5bcffca336ed6837b8268e6711eefc014ad94`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49137110705), job 151153312965. 13/13 short-read/coalesced framing and EOF cases, 6/6 whole/chunked split-write cases, 2/2 stall/resume/injected failure cases; Android Robolectric competing-accessory selection, isolated permissions, denial, detach and reattach passed. Full regression 150 JVM, 16 SDK, 44 Python passed; two credential-dependent cases excluded, QA-06 passed again.
+- No physical AOA, cable or vehicle verification; simulated underlying segmented writes respect OutputStream contract. No original runtime changes or new release. QA-08 remains blocked. QA-10 PASS, P02 1/4, total 9/42; next QA-11.
+
 ### QA-09 — Encryption verification, 2026-12-13 UTC
 
 - Candidate `28708470a5ceae7c2b57783abea6054fbd694ec9`; [successful Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49135951842), job 151149632128. 112/112 independent JCA agreement, body/header and round-trip cases passed using a disposable RSA peer. Legacy AES-ECB exposes repeated blocks; decryption failures return the original plaintext-compatible body. The behavior is documented and tested, not an authenticated integrity or replay-prevention guarantee. Full regression passed (150 JVM, 16 SDK, 44 Python); two credential-dependent cases excluded; QA-06 passed. QA-08 remains blocked.
