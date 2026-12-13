@@ -49,6 +49,9 @@ jobs:
         run: |
           python3 tools/dependency_cache.py
           python3 tools/dependency_cache.py --offline
+      - name: QA-02 three independent reproducible builds
+        if: github.ref == 'refs/heads/standardize/qa02-reproducible-build' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa02-reproducible-build.sh
       - name: Verify and stage the SDK
         run: |
           unset ANDROID_HOME
