@@ -4,17 +4,17 @@
 
 ## Checkpoint
 
-- Current reviewed source: `333b93b60382a68a0b284c3899952d56b7d2e08f`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 files).
+- Current reviewed source: `7d32e84e3f698908650f3eb5d9a974c7515bd993`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 files).
 - Existing evidence: Main verification passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. JAR, full AAR (local only), adapter AAR hashes match.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **2/38 software, 0/4 physical; 2/42 total**. QA-03 infrastructure mitigation has passed the initial regression run; full group acceptance remains pending. QA-01 and QA-02 passed; next: remaining QA-03 checks.
+- New roadmap acceptance: **3/38 software, 0/4 physical; 3/42 total**. QA-01, QA-02 and QA-03 passed; next: P00 / QA-04.
 
 ## Phase dashboard
 
 | Phase | Status | Passed / planned |
 |---|---|---|
-| P00 Baseline and scope | IN_PROGRESS | 2/4 |
+| P00 Baseline and scope | IN_PROGRESS | 3/4 |
 | P01 Protocol and trust | NOT_RUN | 0/5 |
 | P02 Transport and discovery | NOT_RUN | 0/4 |
 | P03 Media, display and input | NOT_RUN | 0/9 |
@@ -30,7 +30,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 |---|---|---|---|---|
 | QA-01 | P00 | Original integrity | PASS | [Main guard step](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49126048065/job/151117930708); complete recursive Git tree comparison; see evidence log. |
 | QA-02 | P00 | Reproducible build | PASS | [3/3 independent builds and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49126386068) |
-| QA-03 | P00 | Dependency verification | IN_PROGRESS | [Initial mitigation passed](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49125528838); [Warm cache restore passed](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49126386068); controlled HTTP 429 retry verification pending. |
+| QA-03 | P00 | Dependency verification | PASS | [Controlled HTTPS, warm cache, offline hashes and regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49127665567) |
 | QA-04 | P00 | Artifact integrity | NOT_RUN | — |
 | QA-05 | P01 | Protocol encoding | NOT_RUN | — |
 | QA-06 | P01 | Protocol fuzzing | NOT_RUN | — |
