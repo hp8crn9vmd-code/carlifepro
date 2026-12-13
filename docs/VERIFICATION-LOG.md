@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-11 — Authorized USB debugging relay, 2026-12-13 UTC
+
+- Candidate `583829ec7acfb423bea41d4fc4d59ab0952eec22`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49139848143), job 151161982970. Six invalid argument rejections, three unavailable-tunnel retry matrices and ten protocol-specific localhost relay cases passed (fragmented greeting/exit, silent peer and cancellation). Existing full regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained; QA-06 passed again). Original guard and pinned artifact verification passed. Conditional gates not executed are not counted again.
+- No physical ADB daemon, cable or vehicle verification. No production runtime changes, artifact digest changes or new release. QA-11 PASS at local relay scope; P02 2/4, total 10/42. QA-08 remains blocked. Next independent gate QA-12.
+
 ### QA-08 — Supplementary trust-boundary evidence, 2026-12-13 UTC
 
 - Candidate `3cf9f54edb13f92ef3dbe73d047a22eada0fad17`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49139159043), job 151159807637: 15/15 status dispatch, 8/8 SDK denial, 12/12 synthetic identity-field and independent MD5 digest comparisons, 9/9 repeated/delayed/new-session notification observations. Full existing regression (150 JVM, 16 SDK, 44 Python) and QA-06 passed again; two credential-dependent cases excluded.
