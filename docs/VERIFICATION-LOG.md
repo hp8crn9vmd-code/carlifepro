@@ -19,6 +19,12 @@
 
 ## New execution records
 
+### QA-02 — Reproducible build, 2026-12-13 UTC
+
+- Candidate `333b93b60382a68a0b284c3899952d56b7d2e08f`, [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49126386068), job 151119010050. Three independent Git archives, first cold dependency cache, second and third isolated copies of verified dependencies. JDK 21, Kotlin CLI 2.1.20, API 35 r02. Command: bash tests/qa02-reproducible-build.sh.
+- All three runs emitted identical digests: engine JAR 9a23a0726082bfc1fcf71817eecfa4ed9e6534eb24085179e5e6b9ffa88069f4; local-only full AAR d5756e81149cc5d88ab6a08a169ed035951007fc366df30bca24e4df9120e6b3; adapter AAR 6862908434307c61fb0a98b62d49a4b43802fd6bcd1f964666e3cea95b6554c5. Original raw-file hash manifests unchanged, 81/81, no runtime changes. Full regression passed: 150 JVM (two pre-existing credential-dependent cases explicitly excluded), 16 SDK, 44 Python and six cache tests.
+- QA-02 PASS. QA-03 warm cache restore also evidenced by the same run, with offline completeness and SHA-256 validation. Controlled HTTP 429 test still pending; QA-03 remains IN_PROGRESS. No package publication, no vehicle validation.
+
 ### QA-01 — Original integrity, 2026-12-13 UTC
 
 - Reviewed main commit: `25fa745db0c8c44ee293b92f1d525fbc2d6db1d3`; immutable original baseline: `a5230a6eee98155a4bae172ee77af47254a149d6`; pre-roadmap tree: `bb1507cb290fb0b5e921d02d8e500920b77b48d5`; roadmap publication checkpoint: `991b21c410deb8ea06253c32fcbe1b4247cda021`.
