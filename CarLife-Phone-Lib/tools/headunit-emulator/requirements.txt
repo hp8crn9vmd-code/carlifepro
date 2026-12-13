@@ -1,0 +1,5 @@
+# All optional. The emulator itself needs only Python 3.10+ (and ffmpeg in PATH for the --view window).
+pyusb>=1.2          # usb_headunit.py / bench.py --usb: the PC as a USB head unit
+libusb-package>=1.0 # libusb for pyusb on Windows
+sounddevice>=0.4    # --view: play the phone's media and voice on the PC speakers
+pytest>=7           # tests

@@ -1,0 +1,304 @@
+package carlife.phone.protocol
+
+/**
+ * Message types of the CarLife protocol.
+ *
+ * The upper 16 bits of a type are its channel; bit `0x8000` of the lower half marks head unit -> phone
+ * ("HU -> MD") messages. Names follow Baidu's `CommonParams` (`CarLife-Android-Vehicle`) where they exist;
+ * a few later messages come from the Baidu CarLife 8.6.7 phone app.
+ */
+object MsgType {
+    // ---- CMD channel: connection and handshake ----
+    const val HU_PROTOCOL_VERSION = 0x00018001
+    const val PROTOCOL_VERSION_MATCH_STATUS = 0x00010002
+    const val HU_INFO = 0x00018003
+    const val MD_INFO = 0x00010004
+    /** Baidu `MSG_CMD_HU_BT_OOB_INFO`: the head unit's Bluetooth pairing info (`CarlifeBTPairInfo`). */
+    const val HU_BT_PAIR_INFO = 0x00018005
+    /** Baidu `MSG_CMD_MD_BT_OOB_INFO`: the phone's Bluetooth pairing info (`CarlifeBTPairInfo`). */
+    const val MD_BT_PAIR_INFO = 0x00010006
+    const val STATISTIC_INFO = 0x00018027
+    const val HU_AUTHEN_REQUEST = 0x00018048
+    const val MD_AUTHEN_RESPONSE = 0x00010049
+    const val HU_AUTHEN_RESULT = 0x0001804A
+    const val MD_AUTHEN_RESULT = 0x0001004B
+    const val MD_FEATURE_CONFIG_REQUEST = 0x00010051
+    const val HU_FEATURE_CONFIG_RESPONSE = 0x00018052
+    const val ERROR_CODE = 0x00018055
+    const val MD_EXIT = 0x00010059
+    /** Phone -> head unit: the user ended the session on purpose; the head unit should not report a link error. */
+    const val MD_MANUAL_DISCONNECT = 0x00010077
+
+    // ---- CMD channel: video control ----
+    const val VIDEO_ENCODER_INIT = 0x00018007
+    const val VIDEO_ENCODER_INIT_DONE = 0x00010008
+    const val VIDEO_ENCODER_START = 0x00018009
+    const val VIDEO_ENCODER_PAUSE = 0x0001800A
+    const val VIDEO_ENCODER_RESET = 0x0001800B
+    const val VIDEO_ENCODER_FRAME_RATE_CHANGE = 0x0001800C
+    const val VIDEO_ENCODER_FRAME_RATE_CHANGE_DONE = 0x0001000D
+    const val VIDEO_ENCODER_JPEG = 0x00018056
+    const val VIDEO_ENCODER_JPEG_ACK = 0x00010057
+
+    // ---- CMD channel: vehicle data (head unit -> phone) ----
+    const val PAUSE_MEDIA = 0x0001800E
+    const val CAR_VELOCITY = 0x0001800F
+    const val CAR_GPS = 0x00018010
+    const val CAR_GYROSCOPE = 0x00018011
+    const val CAR_ACCELERATION = 0x00018012
+    const val CAR_OIL = 0x00018013
+    const val HU_GEAR_INFO = 0x00018029
+    const val CAR_DATA_SUBSCRIBE = 0x00010031
+    /** The C++ head unit library uses 0x00010032 for the same reply. */
+    const val CAR_DATA_SUBSCRIBE_RSP = 0x00018032
+    const val CAR_DATA_START = 0x00010033
+    const val CAR_DATA_STOP = 0x00010034
+
+    // ---- CMD channel: phone state ----
+    const val TELE_STATE_CHANGE_INCOMING = 0x00010014
+    const val TELE_STATE_CHANGE_OUTGOING = 0x00010015
+    const val TELE_STATE_CHANGE_IDLE = 0x00010016
+    const val TELE_STATE_CHANGE_INCALLING = 0x00010017
+    const val SCREEN_ON = 0x00010018
+    const val SCREEN_OFF = 0x00010019
+    const val SCREEN_USERPRESENT = 0x0001001A
+    const val FOREGROUND = 0x0001001B
+    const val BACKGROUND = 0x0001001C
+    const val LAUNCH_MODE_NORMAL = 0x0001801D
+    const val LAUNCH_MODE_PHONE = 0x0001801E
+    const val LAUNCH_MODE_MAP = 0x0001801F
+    const val LAUNCH_MODE_MUSIC = 0x00018020
+    const val GO_TO_DESKTOP = 0x00010021
+    const val MIC_RECORD_WAKEUP_START = 0x00010022
+    const val MIC_RECORD_END = 0x00010023
+    const val MIC_RECORD_RECOG_START = 0x00010024
+    const val GO_TO_FOREGROUND = 0x00018025
+    const val MODULE_STATUS = 0x00010026
+    const val MODULE_CONTROL = 0x00018028
+    /** Phone -> head unit gear report (`CarlifeGearInfo`); the head unit reports its gear with [HU_GEAR_INFO]. */
+    const val GEAR_INFO = 0x00010029
+    const val NAVI_NEXT_TURN_INFO = 0x00010030
+    const val MEDIA_INFO = 0x00010035
+    const val MEDIA_PROGRESS_BAR = 0x00010036
+    const val CONNECT_EXCEPTION = 0x00010037
+    const val REQUEST_GO_TO_FOREGROUND = 0x00010038
+    const val UI_ACTION_SOUND = 0x00010039
+    const val BT_HFP_REQUEST = 0x00010040
+    const val BT_HFP_INDICATION = 0x00018041
+    const val BT_HFP_CONNECTION = 0x00018042
+    const val CARLIFE_DATA_SUBSCRIBE = 0x00018043
+    const val CARLIFE_DATA_SUBSCRIBE_DONE = 0x00010044
+    const val CARLIFE_DATA_SUBSCRIBE_START = 0x00018045
+    const val CARLIFE_DATA_SUBSCRIBE_STOP = 0x00018046
+    const val NAVI_ASSISTANTGUIDE_INFO = 0x00010047
+    const val GO_TO_FOREGROUND_RESPONSE = 0x0001004C
+    const val START_BT_AUTOPAIR_REQUEST = 0x0001004D
+    const val BT_HFP_RESPONSE = 0x0001804E
+    const val BT_HFP_STATUS_REQUEST = 0x0001004F
+    const val BT_HFP_STATUS_RESPONSE = 0x00018050
+    const val BT_START_IDENTIFY_REQ = 0x00018053
+    const val BT_IDENTIFY_RESULT_IND = 0x00010054
+    const val BT_HFP_CALL_STATUS_COVER = 0x00010058
+    const val TIME_SYNC = 0x00010060
+    const val HU_CONNECT_STATISTIC = 0x00018060
+    const val CHANGE_MD_THEME = 0x00018078
+    const val REQUEST_MD_THEME_STATE = 0x00018079
+    const val RESPONSE_MD_THEME_STATE = 0x00010080
+    const val HU_ACTIVE_INFO = 0x00018080
+    const val MD_ACTIVE_DONE = 0x00010081
+    const val REQUEST_HU_THEME_STATE = 0x00018081
+    const val RESPONSE_HU_THEME_STATE = 0x00010082
+    const val HU_CERTIFICATE = 0x00018083
+    const val HU_PROJECTION_LIMIT = 0x00018090
+    const val VEHICLE_FOREGROUND = 0x00018097
+    const val VEHICLE_BACKGROUND = 0x00018098
+
+    // ---- CMD channel: optional content encryption ----
+    const val MD_RSA_PUBLIC_KEY_REQUEST = 0x0001006A
+    const val HU_RSA_PUBLIC_KEY_RESPONSE = 0x0001806B
+    const val MD_AES_KEY_SEND_REQUEST = 0x0001006C
+    const val HU_AES_REC_RESPONSE = 0x0001806D
+    const val MD_ENCRYPT_READY = 0x0001006E
+
+    // ---- VIDEO channel ----
+    const val VIDEO_DATA = 0x00020001
+    const val VIDEO_HEARTBEAT = 0x00020002
+
+    // ---- MEDIA channel (music, phone -> head unit) ----
+    const val MEDIA_INIT = 0x00030001
+    const val MEDIA_STOP = 0x00030002
+    const val MEDIA_PAUSE = 0x00030003
+    const val MEDIA_RESUME_PLAY = 0x00030004
+    const val MEDIA_SEEK_TO = 0x00030005
+    const val MEDIA_DATA = 0x00030006
+
+    // ---- TTS channel (navigation prompts, phone -> head unit) ----
+    const val TTS_INIT = 0x00040001
+    const val TTS_STOP = 0x00040002
+    const val TTS_DATA = 0x00040003
+
+    // ---- VR channel (voice assistant) ----
+    const val VR_INIT = 0x00050002
+    const val VR_DATA = 0x00050003
+    const val VR_STOP = 0x00050004
+    const val VR_INTERRUPT = 0x00050006
+    /** Head unit -> phone: microphone PCM16 mono 16 kHz (Baidu `MSG_VR_DATA`). */
+    const val VR_MIC_DATA = 0x00058001
+
+    // ---- TOUCH channel (head unit -> phone) ----
+    const val TOUCH_ACTION = 0x00068001
+    const val TOUCH_ACTION_DOWN = 0x00068002
+    const val TOUCH_ACTION_UP = 0x00068003
+    const val TOUCH_ACTION_MOVE = 0x00068004
+    const val TOUCH_SINGLE_CLICK = 0x00068005
+    const val TOUCH_DOUBLE_CLICK = 0x00068006
+    const val TOUCH_LONG_PRESS = 0x00068007
+    const val TOUCH_CAR_HARD_KEY_CODE = 0x00068008
+    const val TOUCH_UI_ACTION_SOUND = 0x00060009
+    const val TOUCH_ACTION_BEGIN = 0x0006800A
+    const val TOUCH_ACTION_POINTER_DOWN = 0x0006800B
+    const val TOUCH_ACTION_POINTER_UP = 0x0006800C
+    const val TOUCH_ACTION_OTHERPOINTER_UP = 0x0006800D
+
+    // An explicit table rather than reflection: field names do not survive code shrinkers such as R8.
+    private val names: Map<Int, String> = mapOf(
+        HU_PROTOCOL_VERSION to "HU_PROTOCOL_VERSION",
+        PROTOCOL_VERSION_MATCH_STATUS to "PROTOCOL_VERSION_MATCH_STATUS",
+        HU_INFO to "HU_INFO",
+        MD_INFO to "MD_INFO",
+        HU_BT_PAIR_INFO to "HU_BT_PAIR_INFO",
+        MD_BT_PAIR_INFO to "MD_BT_PAIR_INFO",
+        STATISTIC_INFO to "STATISTIC_INFO",
+        HU_AUTHEN_REQUEST to "HU_AUTHEN_REQUEST",
+        MD_AUTHEN_RESPONSE to "MD_AUTHEN_RESPONSE",
+        HU_AUTHEN_RESULT to "HU_AUTHEN_RESULT",
+        MD_AUTHEN_RESULT to "MD_AUTHEN_RESULT",
+        MD_FEATURE_CONFIG_REQUEST to "MD_FEATURE_CONFIG_REQUEST",
+        HU_FEATURE_CONFIG_RESPONSE to "HU_FEATURE_CONFIG_RESPONSE",
+        ERROR_CODE to "ERROR_CODE",
+        MD_EXIT to "MD_EXIT",
+        MD_MANUAL_DISCONNECT to "MD_MANUAL_DISCONNECT",
+        VIDEO_ENCODER_INIT to "VIDEO_ENCODER_INIT",
+        VIDEO_ENCODER_INIT_DONE to "VIDEO_ENCODER_INIT_DONE",
+        VIDEO_ENCODER_START to "VIDEO_ENCODER_START",
+        VIDEO_ENCODER_PAUSE to "VIDEO_ENCODER_PAUSE",
+        VIDEO_ENCODER_RESET to "VIDEO_ENCODER_RESET",
+        VIDEO_ENCODER_FRAME_RATE_CHANGE to "VIDEO_ENCODER_FRAME_RATE_CHANGE",
+        VIDEO_ENCODER_FRAME_RATE_CHANGE_DONE to "VIDEO_ENCODER_FRAME_RATE_CHANGE_DONE",
+        VIDEO_ENCODER_JPEG to "VIDEO_ENCODER_JPEG",
+        VIDEO_ENCODER_JPEG_ACK to "VIDEO_ENCODER_JPEG_ACK",
+        PAUSE_MEDIA to "PAUSE_MEDIA",
+        CAR_VELOCITY to "CAR_VELOCITY",
+        CAR_GPS to "CAR_GPS",
+        CAR_GYROSCOPE to "CAR_GYROSCOPE",
+        CAR_ACCELERATION to "CAR_ACCELERATION",
+        CAR_OIL to "CAR_OIL",
+        HU_GEAR_INFO to "HU_GEAR_INFO",
+        CAR_DATA_SUBSCRIBE to "CAR_DATA_SUBSCRIBE",
+        0x00010032 to "CAR_DATA_SUBSCRIBE_DONE",
+        CAR_DATA_SUBSCRIBE_RSP to "CAR_DATA_SUBSCRIBE_RSP",
+        CAR_DATA_START to "CAR_DATA_START",
+        CAR_DATA_STOP to "CAR_DATA_STOP",
+        TELE_STATE_CHANGE_INCOMING to "TELE_STATE_CHANGE_INCOMING",
+        TELE_STATE_CHANGE_OUTGOING to "TELE_STATE_CHANGE_OUTGOING",
+        TELE_STATE_CHANGE_IDLE to "TELE_STATE_CHANGE_IDLE",
+        TELE_STATE_CHANGE_INCALLING to "TELE_STATE_CHANGE_INCALLING",
+        SCREEN_ON to "SCREEN_ON",
+        SCREEN_OFF to "SCREEN_OFF",
+        SCREEN_USERPRESENT to "SCREEN_USERPRESENT",
+        FOREGROUND to "FOREGROUND",
+        BACKGROUND to "BACKGROUND",
+        LAUNCH_MODE_NORMAL to "LAUNCH_MODE_NORMAL",
+        LAUNCH_MODE_PHONE to "LAUNCH_MODE_PHONE",
+        LAUNCH_MODE_MAP to "LAUNCH_MODE_MAP",
+        LAUNCH_MODE_MUSIC to "LAUNCH_MODE_MUSIC",
+        GO_TO_DESKTOP to "GO_TO_DESKTOP",
+        MIC_RECORD_WAKEUP_START to "MIC_RECORD_WAKEUP_START",
+        MIC_RECORD_END to "MIC_RECORD_END",
+        MIC_RECORD_RECOG_START to "MIC_RECORD_RECOG_START",
+        GO_TO_FOREGROUND to "GO_TO_FOREGROUND",
+        MODULE_STATUS to "MODULE_STATUS",
+        MODULE_CONTROL to "MODULE_CONTROL",
+        GEAR_INFO to "GEAR_INFO",
+        NAVI_NEXT_TURN_INFO to "NAVI_NEXT_TURN_INFO",
+        MEDIA_INFO to "MEDIA_INFO",
+        MEDIA_PROGRESS_BAR to "MEDIA_PROGRESS_BAR",
+        CONNECT_EXCEPTION to "CONNECT_EXCEPTION",
+        REQUEST_GO_TO_FOREGROUND to "REQUEST_GO_TO_FOREGROUND",
+        UI_ACTION_SOUND to "UI_ACTION_SOUND",
+        BT_HFP_REQUEST to "BT_HFP_REQUEST",
+        BT_HFP_INDICATION to "BT_HFP_INDICATION",
+        BT_HFP_CONNECTION to "BT_HFP_CONNECTION",
+        CARLIFE_DATA_SUBSCRIBE to "CARLIFE_DATA_SUBSCRIBE",
+        CARLIFE_DATA_SUBSCRIBE_DONE to "CARLIFE_DATA_SUBSCRIBE_DONE",
+        CARLIFE_DATA_SUBSCRIBE_START to "CARLIFE_DATA_SUBSCRIBE_START",
+        CARLIFE_DATA_SUBSCRIBE_STOP to "CARLIFE_DATA_SUBSCRIBE_STOP",
+        NAVI_ASSISTANTGUIDE_INFO to "NAVI_ASSISTANTGUIDE_INFO",
+        GO_TO_FOREGROUND_RESPONSE to "GO_TO_FOREGROUND_RESPONSE",
+        START_BT_AUTOPAIR_REQUEST to "START_BT_AUTOPAIR_REQUEST",
+        BT_HFP_RESPONSE to "BT_HFP_RESPONSE",
+        BT_HFP_STATUS_REQUEST to "BT_HFP_STATUS_REQUEST",
+        BT_HFP_STATUS_RESPONSE to "BT_HFP_STATUS_RESPONSE",
+        BT_START_IDENTIFY_REQ to "BT_START_IDENTIFY_REQ",
+        BT_IDENTIFY_RESULT_IND to "BT_IDENTIFY_RESULT_IND",
+        BT_HFP_CALL_STATUS_COVER to "BT_HFP_CALL_STATUS_COVER",
+        TIME_SYNC to "TIME_SYNC",
+        HU_CONNECT_STATISTIC to "HU_CONNECT_STATISTIC",
+        CHANGE_MD_THEME to "CHANGE_MD_THEME",
+        REQUEST_MD_THEME_STATE to "REQUEST_MD_THEME_STATE",
+        RESPONSE_MD_THEME_STATE to "RESPONSE_MD_THEME_STATE",
+        HU_ACTIVE_INFO to "HU_ACTIVE_INFO",
+        MD_ACTIVE_DONE to "MD_ACTIVE_DONE",
+        REQUEST_HU_THEME_STATE to "REQUEST_HU_THEME_STATE",
+        RESPONSE_HU_THEME_STATE to "RESPONSE_HU_THEME_STATE",
+        HU_CERTIFICATE to "HU_CERTIFICATE",
+        HU_PROJECTION_LIMIT to "HU_PROJECTION_LIMIT",
+        VEHICLE_FOREGROUND to "VEHICLE_FOREGROUND",
+        VEHICLE_BACKGROUND to "VEHICLE_BACKGROUND",
+        MD_RSA_PUBLIC_KEY_REQUEST to "MD_RSA_PUBLIC_KEY_REQUEST",
+        HU_RSA_PUBLIC_KEY_RESPONSE to "HU_RSA_PUBLIC_KEY_RESPONSE",
+        MD_AES_KEY_SEND_REQUEST to "MD_AES_KEY_SEND_REQUEST",
+        HU_AES_REC_RESPONSE to "HU_AES_REC_RESPONSE",
+        MD_ENCRYPT_READY to "MD_ENCRYPT_READY",
+        VIDEO_DATA to "VIDEO_DATA",
+        VIDEO_HEARTBEAT to "VIDEO_HEARTBEAT",
+        MEDIA_INIT to "MEDIA_INIT",
+        MEDIA_STOP to "MEDIA_STOP",
+        MEDIA_PAUSE to "MEDIA_PAUSE",
+        MEDIA_RESUME_PLAY to "MEDIA_RESUME_PLAY",
+        MEDIA_SEEK_TO to "MEDIA_SEEK_TO",
+        MEDIA_DATA to "MEDIA_DATA",
+        TTS_INIT to "TTS_INIT",
+        TTS_STOP to "TTS_STOP",
+        TTS_DATA to "TTS_DATA",
+        VR_INIT to "VR_INIT",
+        VR_DATA to "VR_DATA",
+        VR_STOP to "VR_STOP",
+        VR_INTERRUPT to "VR_INTERRUPT",
+        VR_MIC_DATA to "VR_MIC_DATA",
+        TOUCH_ACTION to "TOUCH_ACTION",
+        TOUCH_ACTION_DOWN to "TOUCH_ACTION_DOWN",
+        TOUCH_ACTION_UP to "TOUCH_ACTION_UP",
+        TOUCH_ACTION_MOVE to "TOUCH_ACTION_MOVE",
+        TOUCH_SINGLE_CLICK to "TOUCH_SINGLE_CLICK",
+        TOUCH_DOUBLE_CLICK to "TOUCH_DOUBLE_CLICK",
+        TOUCH_LONG_PRESS to "TOUCH_LONG_PRESS",
+        TOUCH_CAR_HARD_KEY_CODE to "TOUCH_CAR_HARD_KEY_CODE",
+        TOUCH_UI_ACTION_SOUND to "TOUCH_UI_ACTION_SOUND",
+        TOUCH_ACTION_BEGIN to "TOUCH_ACTION_BEGIN",
+        TOUCH_ACTION_POINTER_DOWN to "TOUCH_ACTION_POINTER_DOWN",
+        TOUCH_ACTION_POINTER_UP to "TOUCH_ACTION_POINTER_UP",
+        TOUCH_ACTION_OTHERPOINTER_UP to "TOUCH_ACTION_OTHERPOINTER_UP",
+    )
+
+    /** Symbolic name, or "UNKNOWN". */
+    fun name(type: Int): String = names[type] ?: "UNKNOWN"
+
+    fun hex(type: Int): String = "0x%08X".format(type)
+
+    /** Channel a message type belongs to (upper 16 bits). */
+    fun channelOf(type: Int): Int = type ushr 16
+
+    /** True for head unit -> phone messages. */
+    fun isFromHeadUnit(type: Int): Boolean = type and 0x8000 != 0
+}

@@ -1,0 +1,211 @@
+package carlife.phone.video
+
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * Limit of the outbound video queue. A head unit that reads slower than the encoder writes would otherwise collect
+ * seconds of delay; frames that do not fit are dropped and the stream waits for the next key frame.
+ */
+object VideoQueueLimit {
+    const val MAX_FRAMES = 30
+    const val MAX_BACKLOG_MS = 500L
+
+    /** Byte limit while the drain rate is not measured yet. */
+    const val UNMEASURED_MAX_BYTES = 512 * 1024L
+
+    /** Lowest byte limit: with a very slow drain one key frame alone must not count as an overflow. */
+    const val MIN_BYTES = 64 * 1024L
+
+    /** Backlog of the queue in milliseconds; 0 while the drain rate is unknown. */
+    fun backlogMs(queueBytes: Long, drainBytesPerSec: Double): Long =
+        if (drainBytesPerSec > 0) (queueBytes * 1000 / drainBytesPerSec).toLong() else 0L
+
+    /**
+     * The queue is full: more than [MAX_FRAMES] frames, or more bytes than ~[MAX_BACKLOG_MS] of drain. The new frame
+     * does not count, so an empty queue always takes a frame (a 160 KB key frame included).
+     */
+    fun overflow(queueFrames: Int, queueBytes: Long, drainBytesPerSec: Double): Boolean {
+        if (queueFrames > MAX_FRAMES) return true
+        val limit = if (drainBytesPerSec > 0) maxOf((drainBytesPerSec * MAX_BACKLOG_MS / 1000).toLong(), MIN_BYTES)
+            else UNMEASURED_MAX_BYTES
+        return queueBytes > limit
+    }
+}
+
+/** Rate limit of key frame requests after an overflow: at most one per [minIntervalMs]. */
+class IdrThrottle(private val minIntervalMs: Long = MIN_INTERVAL_MS) {
+    private var lastMs = NEVER
+
+    /** True = request now (the time is remembered); false = a request is already pending. */
+    @Synchronized
+    fun tryRequest(nowMs: Long): Boolean {
+        if (lastMs != NEVER && nowMs - lastMs < minIntervalMs) return false
+        lastMs = nowMs
+        return true
+    }
+
+    @Synchronized
+    fun reset() {
+        lastMs = NEVER
+    }
+
+    companion object {
+        const val MIN_INTERVAL_MS = 1500L
+        private const val NEVER = Long.MIN_VALUE
+    }
+}
+
+/**
+ * Bitrate driven by key frame sizes, for head units that drop the link on large key frames while the encoder's bitrate
+ * does not bound the key frame size (Mobis CCNC: a moving map grew IDRs from 200 to 712 KB at 3.84 Mbit/s).
+ * Every key frame above [limitBytes] lowers the bitrate by [downFactor] (not below [minBps]); [calmCount] key frames
+ * in a row below [calmBytes] raise it by [upFactor] (not above [maxBps]).
+ */
+class IdrBitrateCeiling(
+    private val maxBps: Int,
+    private val minBps: Int = MIN_BPS,
+    private val limitBytes: Int = LIMIT_BYTES,
+    private val calmBytes: Int = CALM_BYTES,
+    private val calmCount: Int = CALM_COUNT,
+    private val downFactor: Double = DOWN_FACTOR,
+    private val upFactor: Double = UP_FACTOR,
+) {
+    @Volatile var current = maxBps
+        private set
+
+    private var calm = 0
+
+    /** Key frames above the limit while the bitrate is already at the floor, in a row. */
+    var stuckAtFloor = 0
+        private set
+
+    /** A key frame of [size] bytes. Returns the new bitrate when it changed, otherwise null. */
+    @Synchronized
+    fun onKeyFrame(size: Int): Int? {
+        if (size > limitBytes) {
+            calm = 0
+            val target = max(minBps, (current * downFactor).roundToInt())
+            if (target >= current) {
+                stuckAtFloor++
+                return null
+            }
+            stuckAtFloor = 0
+            current = target
+            return target
+        }
+        stuckAtFloor = 0
+        if (size >= calmBytes) {
+            calm = 0
+            return null
+        }
+        if (++calm < calmCount) return null
+        calm = 0
+        if (current >= maxBps) return null
+        val target = min(maxBps, max(current + 1, (current * upFactor).roundToInt()))
+        current = target
+        return target
+    }
+
+    companion object {
+        const val LIMIT_BYTES = 300 * 1024
+        const val CALM_BYTES = 150 * 1024
+        const val CALM_COUNT = 5
+        const val MIN_BPS = 1_000_000
+        const val DOWN_FACTOR = 0.7
+        const val UP_FACTOR = 1.15
+    }
+}
+
+/**
+ * One-way bitrate ceiling cut by large key frames (VW ID, Honda XR-V): a key frame above [limitBytes] lowers the
+ * ceiling to 0.75 of min(ceiling, current bitrate), not below [minBps], at most once per [intervalMs]. It never rises
+ * again within the session.
+ */
+class IdrCeilingCut(
+    startBps: Int,
+    private val limitBytes: Int,
+    private val minBps: Int,
+    private val intervalMs: Long = 1000L,
+) {
+    @Volatile var ceiling = startBps
+        private set
+    private var lastCutMs = Long.MIN_VALUE
+
+    /** A key frame of [size] bytes at [nowMs] while the encoder runs at [currentBps]; the new ceiling, or null. */
+    @Synchronized
+    fun onKeyFrame(size: Int, nowMs: Long, currentBps: Int = ceiling): Int? {
+        if (size <= limitBytes) return null
+        if (lastCutMs != Long.MIN_VALUE && nowMs - lastCutMs < intervalMs) return null
+        val target = max(minBps, (min(ceiling, currentBps) * 0.75).toInt())
+        if (target >= ceiling) return null
+        ceiling = target
+        lastCutMs = nowMs
+        return target
+    }
+}
+
+/**
+ * Honda XR-V (20772122) resets USB after a key frame of ~605 KiB or more, whatever the bitrate. A key frame above
+ * [limit] is not sent: a new one is requested and P frames are dropped until a key frame that fits arrives.
+ */
+class IdrSizeGuard(private val limit: Int) {
+    enum class Verdict { SEND, DROP_REQUEST_IDR, DROP }
+
+    private var waiting = false
+
+    @Synchronized
+    fun decide(size: Int, keyFrame: Boolean): Verdict {
+        if (keyFrame) {
+            if (size > limit) {
+                waiting = true
+                return Verdict.DROP_REQUEST_IDR
+            }
+            waiting = false
+            return Verdict.SEND
+        }
+        return if (waiting) Verdict.DROP else Verdict.SEND
+    }
+
+    @Synchronized
+    fun reset() {
+        waiting = false
+    }
+}
+
+/**
+ * When the head unit stops reading, one video write blocks (a 168 KB frame waited 56 s in one field log). Control
+ * messages share the link, so nothing can be sent around that write; what can be saved is the encoder's work. After
+ * [suspendAfterMs] of one blocked video write the encoder should be suspended; when writes move again it resumes with
+ * a key frame, so the head unit gets a current picture instead of a backlog.
+ */
+class WriteStallGuard(private val suspendAfterMs: Long = SUSPEND_AFTER_MS) {
+    enum class Action { SUSPEND, RESUME }
+
+    var suspended = false
+        private set
+
+    /** Stalls that reached [suspendAfterMs]. */
+    var stalls = 0
+        private set
+
+    @Synchronized
+    fun update(videoWriteAgeMs: Long): Action? = when {
+        !suspended && videoWriteAgeMs >= suspendAfterMs -> {
+            suspended = true
+            stalls++
+            Action.SUSPEND
+        }
+        suspended && videoWriteAgeMs < suspendAfterMs -> {
+            suspended = false
+            Action.RESUME
+        }
+        else -> null
+    }
+
+    companion object {
+        const val SUSPEND_AFTER_MS = 5_000L
+        const val POLL_MS = 250L
+    }
+}
