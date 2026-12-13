@@ -19,6 +19,12 @@
 
 ## New execution records
 
+### QA-06 — Protocol fuzzing, failed 2026-12-13 UTC
+
+- Candidate `ae9223b559d6d46aed3a5be5d848bb5cc378fc86`; branch `standardize/qa06-protocol-fuzz`; [failed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129973296), job 151130531232. Seed 20261213; 100,000 attempts; 95,000 passed; 5,000 failed. Groups: valid wire 20,000/20,000; malformed wire 20,000/20,000; valid protobuf 20,000/20,000; malformed protobuf 15,000/20,000; incremental frames 20,000/20,000.
+- **CLP-QA06-01**: Repeated malformed-length test exposes an uncaught IllegalArgumentException from protobuf length handling. Source inspection of Protobuf.kt lines 91–94 identifies signed addition overflow in the length check before conversion to Int and slicing. The 5,000 failures repeat one targeted defect class, not 5,000 distinct defects. No evidence of remote exploitation or physical vehicle impact.
+- Proposed correction, subject to explicit source-change approval: validate length against remaining bytes before narrowing or adding. Preserve original snapshot and existing golden fixtures. Rerun all 100,000 cases and full regression; review new artifact digests if an authorized correction changes compiled payload. Do not suppress exceptions or weaken acceptance. Failed candidate remains isolated; only failure documentation added to main. SDK regression in this run did not execute after failed fuzz gate. No original files changed. Acceptance remains 5/42.
+
 ### QA-05 — Protocol encoding, completed 2026-12-13 UTC
 
 - Candidate `4fd0ace1ab9fbeea2445e6932b7233bf2ee6989a`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129322627), job 151128420785. Synthetic literal golden vectors passed for headers, protobuf, unknown fields, limits and timestamps. 144 round-trip/fragmentation cases across six channels passed. Full existing SDK regression and original-file guard passed.
