@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-07 — SDK lifecycle ownership verified, 2026-12-13 UTC
+
+- Candidate `b51d57ba7ad99f3027098acd97a0be22bc49b647`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49132921468), job 151139998468. All 12 version/screen matrices and 16 SDK lifecycle deadline, retry, cleanup and explicit-disconnect cases passed; invalid timeout bounds rejected. QA-06 passed; full regression 150 JVM, 16 SDK, 44 Python passed, two credential-dependent cases excluded. Original guard and pinned build hashes passed.
+- CLP-QA07-01 resolved at the documented SDK boundary, without changing runtime code. Previous failed raw-engine test retained: direct callers must own deadlines; raw USB_AOA/TCP6 silence does not close the session. SDK already bounds greeting and first-video phases independently (default 30 seconds, configurable 100–120000 ms); four simulated transport modes tested. Future versions syntactically accepted are not interoperability claims. No physical tests, no new release. QA-02, QA-04, QA-05 and manual upload conditionally skipped. QA-07 PASS for SDK; total 7/42; next QA-08.
+
 ### QA-07 — Handshake matrix, deadline gate failed, 2026-12-13 UTC
 
 - Candidate `8981d035b43c2e71b7be685f22ecea5c8417aacf`, branch `standardize/qa07-handshake-matrix`; [Actions evidence](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49132125292), job 151137425899. All 12 representative version/screen matrices passed (1.0, 2.0, 2.1, 3.1, 3.2, 4.0 with screen on/off), including malformed, duplicate and changed greetings. Future version 999.0 was syntactically accepted; this does not establish actual support. QA-06 and existing full SDK regression also passed before QA-07.
