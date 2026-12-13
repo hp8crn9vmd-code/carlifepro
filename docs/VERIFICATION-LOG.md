@@ -19,6 +19,12 @@
 
 ## New execution records
 
+### QA-04 — Artifact integrity, completed 2026-12-13 UTC
+
+- Candidate `47ce6ce77858b9e88ca8d10bf5e9a26157c0071a`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49128437315), job 151125587555. Existing SDK regression and staging succeeded, followed by independent clean build and adapter compilation. Archive layout, CRC, manifest, class/resource payloads, Kotlin metadata, duplicate detection and rebuilt/staged AAR equality checks passed.
+- Exact stage allowlist, license/provenance file equality, complete SHA-256 coverage and focused credential-marker checks passed. Local combined engine AAR excluded from staging; adapter-only AAR matched the historical published artifact. Historical ZIP, Patch and AAR digests matched pinned references, ZIP source checksums and file modes matched, patch applied to a disposable baseline index and reversed to its exact original tree.
+- QA-04 PASS; P00 4/4. No comprehensive secret or legal certification claimed; existing credential authorization limitations remain. No new release published. QA-02 repeated-build and manual upload steps skipped by design, not new passes. Next: P01 / QA-05.
+
 ### QA-03 — Dependency verification, completed 2026-12-13 UTC
 
 - Candidate `7d32e84e3f698908650f3eb5d9a974c7515bd993`, [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49127665567), job 151123132949. Ubuntu 24.04, existing pinned toolchain and unchanged dependency locks. Warm Actions cache restored successfully and SHA-256/offline completeness checks passed. Prior QA-02 cold-cache build evidence remains applicable.
