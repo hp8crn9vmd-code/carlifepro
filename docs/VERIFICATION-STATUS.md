@@ -1,0 +1,76 @@
+# CarLifePro — Verification status
+
+2026-12-13 | [Roadmap](VERIFICATION-ROADMAP.md) | [Evidence / defects](VERIFICATION-LOG.md)
+
+## Checkpoint
+
+- Current reviewed source: `bb1507cb290fb0b5e921d02d8e500920b77b48d5`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 files).
+- Existing evidence: Main verification passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. JAR, full AAR (local only), adapter AAR hashes match.
+- [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
+- CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
+- New roadmap acceptance: **0/38 software, 0/4 physical; 0/42 total**. Prior evidence is not discarded, but new broader gates are not yet assessed. Next: P00 / QA-01.
+
+## Phase dashboard
+
+| Phase | Status | Passed / planned |
+|---|---|---|
+| P00 Baseline and scope | NOT_RUN | 0/4 |
+| P01 Protocol and trust | NOT_RUN | 0/5 |
+| P02 Transport and discovery | NOT_RUN | 0/4 |
+| P03 Media, display and input | NOT_RUN | 0/9 |
+| P04 Recovery and performance | NOT_RUN | 0/8 |
+| P05 Application integration and release readiness | NOT_RUN | 0/8 |
+| P06 Physical validation and stable qualification | NOT_RUN | 0/4 |
+
+## Task register
+
+Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). Update after evidence, not on code completion alone.
+
+| ID | Phase | Group | Status | Evidence / defect |
+|---|---|---|---|---|
+| QA-01 | P00 | Original integrity | NOT_RUN | — |
+| QA-02 | P00 | Reproducible build | NOT_RUN | — |
+| QA-03 | P00 | Dependency verification | NOT_RUN | — |
+| QA-04 | P00 | Artifact integrity | NOT_RUN | — |
+| QA-05 | P01 | Protocol encoding | NOT_RUN | — |
+| QA-06 | P01 | Protocol fuzzing | NOT_RUN | — |
+| QA-07 | P01 | Handshake matrix | NOT_RUN | — |
+| QA-08 | P01 | Authentication | NOT_RUN | — |
+| QA-09 | P01 | Encryption | NOT_RUN | — |
+| QA-10 | P02 | USB transport | NOT_RUN | — |
+| QA-11 | P02 | USB debugging | NOT_RUN | — |
+| QA-12 | P02 | Wireless debugging | NOT_RUN | — |
+| QA-13 | P02 | Native wireless | NOT_RUN | — |
+| QA-14 | P03 | Display matrix | NOT_RUN | — |
+| QA-15 | P03 | Video integrity | NOT_RUN | — |
+| QA-16 | P03 | Frame pacing | NOT_RUN | — |
+| QA-17 | P03 | Bitrate control | NOT_RUN | — |
+| QA-18 | P03 | Audio integrity | NOT_RUN | — |
+| QA-19 | P03 | A/V synchronization | NOT_RUN | — |
+| QA-20 | P03 | Touch accuracy | NOT_RUN | — |
+| QA-21 | P03 | Multi-touch | NOT_RUN | — |
+| QA-22 | P03 | OEM events | NOT_RUN | — |
+| QA-23 | P04 | Session recovery | NOT_RUN | — |
+| QA-24 | P04 | Concurrency | NOT_RUN | — |
+| QA-25 | P04 | Fault injection | NOT_RUN | — |
+| QA-26 | P04 | Memory leak | NOT_RUN | — |
+| QA-27 | P04 | Resource leak | NOT_RUN | — |
+| QA-28 | P04 | Latency benchmark | NOT_RUN | — |
+| QA-29 | P04 | Throughput benchmark | NOT_RUN | — |
+| QA-30 | P04 | Short stress | NOT_RUN | — |
+| QA-31 | P05 | Combined SDK | NOT_RUN | — |
+| QA-32 | P05 | Android APK build | NOT_RUN | — |
+| QA-33 | P05 | R8 compatibility | NOT_RUN | — |
+| QA-34 | P05 | Android emulator | NOT_RUN | — |
+| QA-35 | P05 | Permissions | NOT_RUN | — |
+| QA-36 | P05 | Security audit | NOT_RUN | — |
+| QA-37 | P05 | API compatibility | NOT_RUN | — |
+| QA-38 | P05 | Release validation | NOT_RUN | — |
+| QA-39 | P06 | Physical connections | NOT_RUN | — |
+| QA-40 | P06 | Vehicle display and OEM priority | NOT_RUN | — |
+| QA-41 | P06 | Vehicle audio and performance | NOT_RUN | — |
+| QA-42 | P06 | Extended endurance | NOT_RUN | — |
+
+## Resume rule
+
+Continue the earliest incomplete phase and record the next task ID, branch, commit, run URL and blockers here. Update counts from the register; never count excluded, blocked or N/A as passes. Physical qualification cannot be completed without hardware and authorization.
