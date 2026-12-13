@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-08 — Partial synthetic authentication boundary evidence, 2026-12-13 UTC
+
+- Candidate `26d0d708a2a46be64df558cacdeacc1338b4ae2c`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49134792124), job 151145938147. 15 synthetic result dispatch and 8 SDK denial/no-retry/cleanup cases passed. Full regression passed: 150 JVM, 16 SDK, 44 Python; QA-06 passed again; two credential-dependent tests explicitly excluded. Positive status is a peer assertion, not verified identity. Credential-dependent acceptance, expiry, replay and substitution remain unverified; QA-08 BLOCKED and receives no acceptance credit.
+- No physical vehicle or OEM credential verification. No runtime or digest changes; no new release. Conditional QA steps and manual upload skipped as configured. P01 3/5; overall 7/42. Independent QA-09 may proceed with synthetic fixtures while the blocker remains recorded.
+
 ### QA-07 — SDK lifecycle ownership verified, 2026-12-13 UTC
 
 - Candidate `b51d57ba7ad99f3027098acd97a0be22bc49b647`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49132921468), job 151139998468. All 12 version/screen matrices and 16 SDK lifecycle deadline, retry, cleanup and explicit-disconnect cases passed; invalid timeout bounds rejected. QA-06 passed; full regression 150 JVM, 16 SDK, 44 Python passed, two credential-dependent cases excluded. Original guard and pinned build hashes passed.

@@ -4,11 +4,11 @@
 
 ## Checkpoint
 
-- Current reviewed source: `b51d57ba7ad99f3027098acd97a0be22bc49b647`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 reference files; 80 unchanged, one exact authorized correction CLP-QA06-01).
+- Current reviewed source: `26d0d708a2a46be64df558cacdeacc1338b4ae2c`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 reference files; 80 unchanged, one exact authorized correction CLP-QA06-01).
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **7/38 software, 0/4 physical; 7/42 total**. P00 revalidated; QA-07 SDK lifecycle ownership verified; next: P01 / QA-08.
+- New roadmap acceptance: **7/38 software, 0/4 physical; 7/42 total**. QA-08 partial evidence; full synthetic identity verification blocked. QA-09 can be evaluated independently without crediting QA-08.
 
 ## Phase dashboard
 
@@ -35,7 +35,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-05 | P01 | Protocol encoding | PASS | [Golden vectors and 144 round-trip cases; full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129322627) |
 | QA-06 | P01 | Protocol fuzzing | PASS | [100,000/100,000 and full regression after CLP-QA06-01 correction](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49131208604) |
 | QA-07 | P01 | Handshake matrix | PASS | [12 version/screen matrices, 16 SDK deadline cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49132921468); raw callers own deadline. |
-| QA-08 | P01 | Authentication | NOT_RUN | — |
+| QA-08 | P01 | Authentication | BLOCKED | [15 result-dispatch and 8 SDK denial cases passed](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49134792124); credential-dependent proof, expiry, replay and substitution not verified. |
 | QA-09 | P01 | Encryption | NOT_RUN | — |
 | QA-10 | P02 | USB transport | NOT_RUN | — |
 | QA-11 | P02 | USB debugging | NOT_RUN | — |
