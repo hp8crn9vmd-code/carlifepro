@@ -19,6 +19,13 @@
 
 ## New execution records
 
+### QA-01 — Original integrity, 2026-12-13 UTC
+
+- Reviewed main commit: `25fa745db0c8c44ee293b92f1d525fbc2d6db1d3`; immutable original baseline: `a5230a6eee98155a4bae172ee77af47254a149d6`; pre-roadmap tree: `bb1507cb290fb0b5e921d02d8e500920b77b48d5`; roadmap publication checkpoint: `991b21c410deb8ea06253c32fcbe1b4247cda021`.
+- Independent GitHub recursive tree comparison (all entries, no truncation): original 81/81 paths retain identical blob IDs, Git modes and types; zero missing or modified originals. Pre-roadmap 92 files: zero missing, one approved CI-only modification (.github/workflows/sdk.yml), six additions. Roadmap checkpoint 95 files: zero missing, three modified paths (approved CI workflow and the status/log documents), three added test/tool/docs files. No runtime, engine, SDK, native script or dependency-lock changes.
+- [Main guard step](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49126048065/job/151117930708) reported success on this exact commit. The unchanged tests/guards.sh runs ./project check and ./project hashes piped to sha256sum --check --quiet. The original guard compares HEAD, index, raw file Git blob hashes and executable modes against the pinned baseline; SHA-256 is generated from raw bytes and rechecked. Negative cases reject existing staging directory, unknown command, altered executable bit, unexpected SDK source and changed SDK manifest using a disposable index. [Prior completed candidate verification](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49125528838) also passed the guards.
+- Acceptance: QA-01 PASS, no exclusions for this group. Overall main workflow was still running at observation; this is a completed guard-step result, not an assertion that the entire run passed. Existing credential-related limitations remain unchanged. Next: QA-02, three independent reproducible builds under pinned toolchain; QA-03 remains in progress.
+
 ### QA-03 — Initial infrastructure mitigation, 2026-12-13 UTC
 
 - Tested source: `8cb5e0c4b6db122b41bacff94691caffd57ecb29`; branch: standardize/qa03-dependency-resilience; [successful Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49125528838). [Previous main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49124847736) also passed.
