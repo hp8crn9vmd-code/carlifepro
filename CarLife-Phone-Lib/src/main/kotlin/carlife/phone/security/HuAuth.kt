@@ -9,14 +9,14 @@ import java.util.Base64
 import javax.crypto.Cipher
 
 /**
- * The phone's answer to HU_AUTHEN_REQUEST, as the Baidu CarLife 8.6.7 phone app computes it
+ * Phone's response to the authentication request.
  * (`PrivateKeyManager.encryptContentProcess` and `EncryptionUtils.getVerifyCode` in `libencryption.so`).
  *
  * Two variants exist, chosen by the random value the head unit sends:
  * - "2.0;<rnd>" (CarLife 2.0): `md5hex("CARLIFE" + brand + model + sdk + rnd)` in lowercase, where brand, model and
  *   sdk are byte-identical to the fields of the MD_INFO the phone sent ([mdInfoKey]);
  * - anything else: the value after [versionVerify] is RSA-"signed" (RSA/ECB/PKCS1Padding in ENCRYPT_MODE with the
- *   Baidu private key) and sent as Base64 without line breaks.
+ *   private key). The authentication response is encoded in Base64 without line breaks.
  *
  * The head unit answers with HU_AUTHEN_RESULT. Most head units also accept a session without the response, but some
  * (Mobis CCNC, VW) verify it. Pure JVM: `java.util.Base64` and `javax.crypto` exist on Android API 26+ and in tests.
