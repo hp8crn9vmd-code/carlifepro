@@ -54,7 +54,13 @@ class ScreenCapture(private val projection: MediaProjection, private val density
             try {
                 while (!ending.get()) {
                     val target = next.take()
-                    if (target.active && !ending.get()) encode(target)
+                    if (target.active && !ending.get()) {
+                        try { encode(target) }
+                        catch (e: Exception) {
+                            // A closed route can interrupt a pending media write during recovery.
+                            if (target.active) throw e
+                        }
+                    }
                 }
             } catch (_: InterruptedException) {
                 if (!ending.get()) session.captureFailed()
@@ -115,7 +121,7 @@ class ScreenCapture(private val projection: MediaProjection, private val density
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     val format = codec.outputFormat
                     val headers = listOf("csd-0", "csd-1").mapNotNull { format.getByteBuffer(it)?.duplicate()?.copyBytes() }
-                    if (headers.isNotEmpty()) out.configure(headers.reduce { a, b -> a + b })
+                    if (headers.any { it.isNotEmpty() }) out.configure(headers.reduce { a, b -> a + b })
                 } else if (index >= 0) {
                     val bytes = codec.copyPacket(index, info)
                     val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0

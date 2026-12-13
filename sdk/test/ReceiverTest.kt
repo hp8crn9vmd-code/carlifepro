@@ -3,6 +3,8 @@ package carlife.phone.sdk
 import android.hardware.usb.UsbAccessory
 import carlife.phone.protocol.*
 import carlife.phone.session.SessionConfig
+import carlife.phone.transport.LanIface
+import java.util.concurrent.LinkedBlockingQueue
 import java.io.File
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -56,6 +58,84 @@ class ReceiverTest {
         }
     }
 
+    private fun java.net.Socket.sendCommand(type: Int, body: ByteArray? = null) {
+        for (part in Wire.writeSequence(Channel.CMD, Wire.cmdInner(type, body))) getOutputStream().write(part)
+    }
+
+    @Test fun greetingThenSilenceTriggersRecovery() {
+        ServerSocket(0, 2, loop).use { server ->
+            server.soTimeout = 3000
+            val endpoint = Routes(SessionConfig(DeviceInfo()), 350).debug(Mode.WIRELESS_DEBUGGING, server.localPort)
+            val session = ProjectionSession(endpoint, object : Listener {}, 1).start()
+            server.accept().use { first ->
+                first.sendCommand(MsgType.HU_PROTOCOL_VERSION, Msgs.protocolVersion(2, 0))
+                first.soTimeout = 2500
+                while (first.getInputStream().read() >= 0) Unit
+            }
+            server.accept().use { second ->
+                second.sendCommand(MsgType.HU_PROTOCOL_VERSION, Msgs.protocolVersion(2, 0))
+                second.sendCommand(MsgType.MD_EXIT)
+                assertTrue(session.awaitClosed(2000))
+            }
+            assertEquals(Reason.DISCONNECTED, session.state.reason)
+            assertEquals(2, session.state.attempt)
+            assertTrue(session.diagnostics().events.any { it.phase == Phase.RETRYING && it.reason == Reason.TIMEOUT })
+        }
+    }
+
+    @Test fun adaptiveDisplayPauseRateAndResumeInvalidateOldOutputs() {
+        ServerSocket(0, 2, loop).use { server ->
+            server.soTimeout = 3000
+            val streams = LinkedBlockingQueue<Output>()
+            val states = LinkedBlockingQueue<Phase>()
+            val callback = object : Listener {
+                override fun onStream(output: Output) { streams.offer(output) }
+                override fun onEvent(event: Event) { states.offer(event.phase) }
+            }
+            val endpoint = routes().debug(Mode.USB_DEBUGGING, server.localPort)
+            ProjectionSession(endpoint, callback, 0).start().use { session ->
+                server.accept().use { socket ->
+                    socket.sendCommand(MsgType.HU_PROTOCOL_VERSION, Msgs.protocolVersion(4, 0))
+                    socket.sendCommand(MsgType.VIDEO_ENCODER_INIT, Msgs.videoEncoderInfo(1920, 720, 30))
+                    socket.sendCommand(MsgType.VIDEO_ENCODER_START)
+                    val first = checkNotNull(streams.poll(2, TimeUnit.SECONDS))
+                    assertEquals(1920, first.format.width)
+                    assertEquals(720, first.format.height)
+                    socket.sendCommand(MsgType.VIDEO_ENCODER_FRAME_RATE_CHANGE, Msgs.frameRate(20))
+                    val changed = checkNotNull(streams.poll(2, TimeUnit.SECONDS))
+                    assertFalse(first.active)
+                    assertEquals(20, changed.format.fps)
+                    socket.sendCommand(MsgType.VIDEO_ENCODER_PAUSE)
+                    while (checkNotNull(states.poll(2, TimeUnit.SECONDS)) != Phase.PAUSED) Unit
+                    assertFalse(changed.active)
+                    socket.sendCommand(MsgType.VIDEO_ENCODER_START)
+                    assertTrue(checkNotNull(streams.poll(2, TimeUnit.SECONDS)).active)
+                    socket.sendCommand(MsgType.MD_EXIT)
+                    assertTrue(session.awaitClosed(2000))
+                    assertEquals(Reason.DISCONNECTED, session.state.reason)
+                }
+            }
+        }
+    }
+
+    private fun generateFrame(dir: File): ByteArray {
+        val path = File(dir, "source.h264")
+        val p = ProcessBuilder("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+            "testsrc2=size=1280x720:rate=30", "-frames:v", "1", "-c:v", "libx264",
+            "-profile:v", "baseline", "-preset", "ultrafast", "-f", "h264", path.absolutePath)
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        check(p.waitFor() == 0)
+        return path.readBytes()
+    }
+
+    private fun decodedHash(path: File): String {
+        val p = ProcessBuilder("ffmpeg", "-v", "error", "-xerror", "-i", path.absolutePath, "-frames:v", "1",
+            "-f", "hash", "-hash", "sha256", "-").redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val text = p.inputStream.bufferedReader().readText().trim()
+        check(p.waitFor() == 0 && text.startsWith("SHA256="))
+        return text
+    }
+
     @Test fun cancellationReleasesAllSixListeners() {
         repeat(3) {
             val session = ProjectionSession(routes().wireless(loop, loop), object : Listener {}).start()
@@ -68,7 +148,7 @@ class ReceiverTest {
     }
 
     @Test(timeout = 45000) fun bothTunnelsAndNativeTcp6() {
-        for (mode in listOf(Mode.USB_DEBUGGING, Mode.WIRELESS_DEBUGGING, Mode.WIRELESS)) exercise(mode)
+        for (mode in Mode.entries) exercise(mode)
     }
 
     private fun exercise(mode: Mode) {
@@ -84,26 +164,31 @@ class ReceiverTest {
             override fun onTouch(touch: Touch) { if (touch.points.isNotEmpty()) taps.incrementAndGet() }
             override fun onStream(output: Output) { out.set(output) }
         }
-        val endpoint = if (wifi) routes().wireless(loop, loop) else routes().debug(mode, port)
+        val frame = generateFrame(dir)
+        val approval = AtomicInteger()
+        val endpoint = if (wifi) routes().wireless(LanIface("test", loop, 8, loop)) {
+            approval.incrementAndGet()
+            it == loop
+        } else if (mode == Mode.USB_ONLY) routes().endpoint(mode) { run ->
+            val socket = run.tunnel(port)
+            carlife.phone.transport.StreamTransport(socket.getInputStream(), socket.getOutputStream(),
+                closeAction = { socket.close() })
+        } else routes().debug(mode, port)
         val session = ProjectionSession(endpoint, event, 0)
-        if (wifi) session.start()
+        val flags = if (wifi) arrayOf("--discover", "--bind-ip", "127.0.0.1", "--discover-timeout", "5") else emptyArray()
         val p = ProcessBuilder("python3", "-u", peer, "--host", "127.0.0.1", "--port", port.toString(),
             "--transport", if (wifi) "tcp6" else "stream", "--duration", "2.5", "--size", "1280x720",
-            "--touch-test", "--touch-delay", "0.1", "--out", dir.absolutePath, "--summary-json", summary.absolutePath)
+            *flags, "--touch-test", "--touch-delay", "0.1", "--out", dir.absolutePath, "--summary-json", summary.absolutePath)
             .redirectErrorStream(true).redirectOutput(log).start()
         try {
-            if (!wifi) {
-                val deadline = System.nanoTime() + 3_000_000_000
-                while (!log.readText().contains("listening on") && p.isAlive && System.nanoTime() < deadline) Thread.sleep(10)
-                session.start()
-            }
+            val deadline = System.nanoTime() + 3_000_000_000
+            val ready = if (wifi) "waiting for beacon" else "listening on"
+            while (!log.readText().contains(ready) && p.isAlive && System.nanoTime() < deadline) Thread.sleep(10)
+            session.start()
             val until = System.nanoTime() + 8_000_000_000
             var index = 0
-            val frame = Hex.parse("00 00 00 01 65 88 84 00 11")
-            val config = Hex.parse("00 00 00 01 67 42 80 1F AB 00 00 00 01 68 CE 3C 80")
             while (p.isAlive && System.nanoTime() < until) {
                 out.get()?.let {
-                    if (index == 0) it.configure(config)
                     it.video(frame, index * 33333L, true)
                     it.audio(ByteArray(1920), index * 33333L)
                     index++
@@ -114,6 +199,11 @@ class ReceiverTest {
             assertEquals(0, p.exitValue())
             assertTrue(session.awaitClosed(2000))
             val result = summary.readText()
+            if (wifi) {
+                assertTrue(approval.get() > 0)
+                assertTrue(result.contains("\"discovered_host\": \"127.0.0.1\""))
+            }
+            assertEquals(decodedHash(File(dir, "source.h264")), decodedHash(File(dir, "carlife_video.h264")))
             assertTrue(result.contains("\"auth\": \"AUTH OK\""))
             assertTrue(result.contains("\"connected\": " + if (wifi) "6" else "1"))
             assertTrue(result.contains("0x00030006"))

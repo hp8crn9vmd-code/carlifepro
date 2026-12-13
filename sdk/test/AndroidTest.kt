@@ -3,6 +3,12 @@ package carlife.phone.sdk
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.media.MediaFormat
+import android.hardware.display.VirtualDisplay
+import android.media.MediaCodec
+import android.media.MediaCrypto
+import android.view.Surface
+import java.nio.ByteBuffer
+import java.util.concurrent.LinkedBlockingQueue
 import android.media.projection.MediaProjection
 import android.os.Handler
 import java.util.concurrent.CountDownLatch
@@ -27,6 +33,15 @@ class UsbState {
 class Consent {
     var current: MediaProjection.Callback? = null
     val stopped = CountDownLatch(1)
+    var displays = 0
+    var screen: VirtualDisplay? = null
+    @Implementation fun createVirtualDisplay(name: String, width: Int, height: Int, densityDpi: Int,
+                                             flags: Int, surface: Surface?, callback: VirtualDisplay.Callback?,
+                                             handler: Handler?): VirtualDisplay {
+        check(current != null && surface != null && width == 1280 && height == 720)
+        check(++displays == 1)
+        return Shadow.newInstanceOf(VirtualDisplay::class.java).also { screen = it }
+    }
     @Implementation fun registerCallback(value: MediaProjection.Callback, handler: Handler?) {
         check(current == null && handler != null)
         current = value
@@ -36,6 +51,45 @@ class Consent {
         current = null
     }
     @Implementation fun stop() { stopped.countDown() }
+}
+
+@Implements(VirtualDisplay::class)
+class DisplayState {
+    val sizes = mutableListOf<Pair<Int, Int>>()
+    var released = false
+    @Implementation fun setSurface(value: Surface?) {}
+    @Implementation fun resize(width: Int, height: Int, densityDpi: Int) { sizes += width to height }
+    @Implementation fun release() { released = true }
+}
+
+/** Script two output buffers per encoder. No hardware encoding or screen capture. */
+@Implements(MediaCodec::class)
+class EncoderState {
+    companion object {
+        @JvmStatic @Implementation fun createEncoderByType(type: String): MediaCodec {
+            check(type == MediaFormat.MIMETYPE_VIDEO_AVC)
+            return Shadow.newInstanceOf(MediaCodec::class.java)
+        }
+    }
+    var step = 0
+    @Implementation fun configure(format: MediaFormat, surface: Surface?, crypto: MediaCrypto?, flags: Int) {
+        check(flags == MediaCodec.CONFIGURE_FLAG_ENCODE)
+    }
+    @Implementation fun createInputSurface() = Surface()
+    @Implementation fun start() {}
+    @Implementation fun dequeueOutputBuffer(info: MediaCodec.BufferInfo, timeoutUs: Long): Int {
+        if (step > 1) {
+            Thread.sleep(3)
+            return MediaCodec.INFO_TRY_AGAIN_LATER
+        }
+        val flags = if (step == 0) MediaCodec.BUFFER_FLAG_CODEC_CONFIG else MediaCodec.BUFFER_FLAG_KEY_FRAME
+        info.set(1, 5, 1234L, flags)
+        return step++
+    }
+    @Implementation fun getOutputBuffer(index: Int): ByteBuffer =
+        ByteBuffer.wrap(byteArrayOf(44, 0, 0, 0, 1, if (index == 0) 0x67 else 0x65, 44))
+    @Implementation fun releaseOutputBuffer(index: Int, render: Boolean) {}
+    @Implementation fun release() {}
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -89,6 +143,43 @@ class AndroidTest {
         assertTrue(consent.stopped.await(2, TimeUnit.SECONDS))
         assertNull(consent.current)
         assertThrows(IllegalStateException::class.java) { capture.start(endpoint, object : Listener {}) }
+    }
+
+    @Test @Config(shadows = [Consent::class, DisplayState::class, EncoderState::class])
+    fun captureReusesDisplayAndReleasesItWhenRevoked() {
+        val projection = Shadow.newInstanceOf(MediaProjection::class.java)
+        val consent = Shadow.extract<Consent>(projection)
+        val received = LinkedBlockingQueue<Int>()
+        val advance = CountDownLatch(1)
+        val endpoint = Endpoint(Mode.USB_ONLY) { run ->
+            val done = CountDownLatch(1)
+            run.own { done.countDown(); advance.countDown() }
+            for (width in listOf(1280, 1920)) {
+                val format = Format(width, width * 9 / 16, 30, 2400000, Avc.BASELINE, Audio.NONE, 0)
+                var configured = false
+                run.publish(Output(format, run, { bytes ->
+                    configured = bytes.contentEquals(byteArrayOf(0, 0, 0, 1, 0x67))
+                }, { data, time, key ->
+                    check(configured && time == 1234L && key && data.contentEquals(byteArrayOf(0, 0, 0, 1, 0x65)))
+                    received.offer(width)
+                }, { _, _ -> false }))
+                if (width == 1280) advance.await()
+            }
+            done.await()
+            Reason.LOST
+        }
+        ScreenCapture(projection, 320).start(endpoint, object : Listener {}).use { session ->
+            assertEquals(1280, received.poll(4, TimeUnit.SECONDS))
+            advance.countDown()
+            assertEquals(1920, received.poll(4, TimeUnit.SECONDS))
+            consent.current!!.onStop()
+            assertTrue(session.awaitClosed(2000))
+            assertTrue(consent.stopped.await(2, TimeUnit.SECONDS))
+            assertEquals(1, consent.displays)
+            val display = Shadow.extract<DisplayState>(consent.screen!!)
+            assertEquals(listOf(1920 to 1080), display.sizes)
+            assertTrue(display.released)
+        }
     }
 
     @Test fun negotiatedFormatReachesCodec() {

@@ -3,18 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 project=carlifepro
 mkdir -p build
-if [[ $project == carlinkpro ]]; then
-    deps=../.deps
-    if [[ ${1:-} != --reuse ]]; then (cd ..; ./build.sh && ./device.sh); fi
-    (cd ..; ./verify.sh; sha256sum -c dependencies.sha256 --quiet)
-    originals=(../build/carlinkpro.jar ../build/device.jar)
-    runtime=$deps/kotlinx-coroutines-core-jvm-1.10.1.jar
-else
-    deps=.deps
-    if [[ ${1:-} != --reuse ]]; then ./legacy.sh; fi
-    originals=(build/carlifepro.jar)
-    runtime=
-fi
+deps=.deps
+if [[ ${1:-} != --reuse ]]; then ./legacy.sh; fi
+originals=(build/carlifepro.jar)
+runtime=
 api="$deps/api35.jar"
 if [[ ! -f $api ]]; then
     if [[ -n ${ANDROID_HOME:-} && -f $ANDROID_HOME/platforms/android-35/android.jar ]]; then
@@ -28,14 +20,9 @@ fi
 echo "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  $api" | sha256sum -c -
 cp=$(IFS=:; echo "${originals[*]}")
 out=$(mktemp -d build/aar.XXXXXXXX)
-mkdir "$out/libs"
-cp "${originals[@]}" "$out/libs/"
-cp AndroidManifest.xml "$out"
-touch "$out/R.txt"
 kotlinc src -jvm-target 17 -module-name "${project}_android" -cp "$api:$cp${runtime:+:$runtime}" -d "$out/classes.jar"
 archive="$PWD/build/$project.aar"
-(cd "$out"; zip -q -X "$PWD/sdk.zip" AndroidManifest.xml R.txt classes.jar libs/*.jar; mv sdk.zip "$archive")
+python3 package.py "$out" "$archive" "${originals[@]}"
 unzip -tq "$archive"
-for jar in "${originals[@]}"; do unzip -p "$archive" "libs/${jar##*/}" | cmp "$jar" -; done
 sha256sum "$archive"
 rm -r -- "$out"

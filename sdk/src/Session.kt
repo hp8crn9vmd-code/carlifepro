@@ -94,6 +94,8 @@ class Output internal constructor(
 internal class Attempt(val counts: Counters, private val listener: Listener,
                        private val emit: (Phase) -> Unit) : AutoCloseable {
     private val cleanup = ArrayDeque<() -> Unit>()
+    private val drained = CountDownLatch(1)
+    fun awaitCleanup() = drained.await()
     private val closed = AtomicBoolean()
     @Volatile var output: Output? = null
         private set
@@ -130,7 +132,9 @@ internal class Attempt(val counts: Counters, private val listener: Listener,
         if (!closed.compareAndSet(false, true)) return
         output = null
         val releases = synchronized(cleanup) { cleanup.toList().also { cleanup.clear() } }
-        for (release in releases) runCatching { release() }
+        try {
+            for (release in releases) runCatching { release() }
+        } finally { drained.countDown() }
     }
 }
 
@@ -164,7 +168,7 @@ class ProjectionSession(
                 for (index in 0..retries) {
                     if (cancelled.count == 0L) break
                     attempt = index + 1
-                    val run = Attempt(counts, listener) { record(it) }
+                    val run = Attempt(counts, listener) { record(it, expected = index + 1) }
                     current = run
                     result = try {
                         if (cancelled.count == 0L) break
@@ -177,7 +181,7 @@ class ProjectionSession(
                     catch (_: InterruptedException) { Reason.CANCELLED }
                     catch (_: IllegalArgumentException) { Reason.INVALID }
                     catch (_: Exception) { Reason.ERROR }
-                    finally { run.close(); current = null }
+                    finally { run.close(); run.awaitCleanup(); current = null }
                     if (run.lost && result == Reason.CANCELLED) result = Reason.LOST
                     if (index == retries || cancelled.count == 0L ||
                         (result != Reason.LOST && result != Reason.TIMEOUT)) break
@@ -192,9 +196,9 @@ class ProjectionSession(
         return this
     }
 
-    private fun record(phase: Phase, reason: Reason? = null) {
+    private fun record(phase: Phase, reason: Reason? = null, expected: Int = attempt) {
         val event = synchronized(history) {
-            if (state.phase == Phase.CLOSED) return
+            if (state.phase == Phase.CLOSED || expected != attempt) return
             val event = Event(phase, attempt, (System.nanoTime() - origin) / 1_000_000, reason)
             state = event
             if (history.size == 64) history.removeFirst()

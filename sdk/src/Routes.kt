@@ -51,6 +51,9 @@ class Routes(private val config: SessionConfig, private val setupTimeoutMs: Long
     fun wireless(network: LanIface, approve: (Inet4Address) -> Boolean) =
         listen(network.ip, network) { network.contains(it) && approve(it) }
 
+    fun wireless(target: WirelessTarget, approve: (Inet4Address) -> Boolean) =
+        wireless(target.network, approve)
+
     private fun listen(local: Inet4Address, network: LanIface?, allow: (Inet4Address) -> Boolean): Endpoint {
         require(!local.isAnyLocalAddress && !local.isMulticastAddress)
         return endpoint(Mode.WIRELESS) { run ->
@@ -76,21 +79,26 @@ class Routes(private val config: SessionConfig, private val setupTimeoutMs: Long
         val adapter = Adapter(run)
         val session = CarLifeSession(transport, config, adapter)
         adapter.session = session
-        run.own { session.close() }
+        run.own { synchronized(session) { session.close() } }
         run.phase(Phase.NEGOTIATING)
-        if (run.active) {
+        synchronized(session) {
+            if (!run.active) return@Endpoint Reason.CANCELLED
             session.start()
-            try {
-                CompletableFuture.anyOf(adapter.connected, adapter.end).get(setupTimeoutMs, TimeUnit.MILLISECONDS)
-                adapter.end.get()
-            } catch (_: TimeoutException) { adapter.end.getNow(Reason.TIMEOUT) }
-        } else Reason.CANCELLED
+        }
+        try {
+            // A greeting alone does not establish a projection. Bound both stages independently.
+            for (stage in listOf(adapter.connected, adapter.playingReady)) {
+                CompletableFuture.anyOf(stage, adapter.end).get(setupTimeoutMs, TimeUnit.MILLISECONDS)
+            }
+            adapter.end.get()
+        } catch (_: TimeoutException) { adapter.end.getNow(Reason.TIMEOUT) }
     }
 }
 
 private class Adapter(private val run: Attempt) : SessionListener {
     lateinit var session: CarLifeSession
     val connected = CompletableFuture<Unit>()
+    val playingReady = CompletableFuture<Unit>()
     val end = CompletableFuture<Reason>()
     private var video: VideoConfig? = null
     private var playing = false
@@ -102,7 +110,7 @@ private class Adapter(private val run: Attempt) : SessionListener {
         run.phase(Phase.CONNECTED)
     }
     override fun onAuthenticationResult(ok: Boolean?) {
-        if (ok == false) end.complete(Reason.REJECTED)
+        if (ok == false && end.complete(Reason.REJECTED)) session.close()
     }
     override fun onClosed(reason: String, byHeadUnit: Boolean) {
         end.complete(when {
@@ -122,15 +130,18 @@ private class Adapter(private val run: Attempt) : SessionListener {
     }
     override fun onHeadUnitIdentified(profile: HeadUnitProfile) { refresh() }
     override fun onKeyFrameRequest() = run.signal { onKeyFrameRequest() }
-    override fun onHardKey(code: Int) = run.signal { onKey(code, null, 0) }
+    override fun onHardKey(code: Int) {
+        if (!end.isDone && connected.isDone) run.signal { onKey(code, null, 0) }
+    }
     override fun onTouch(event: TouchEvent) {
+        if (end.isDone || run.output == null) return
         val cfg = video ?: return
         val points = mutableListOf(Point(0, event.x, event.y))
         if (event.fingers > 1) points.add(Point(1, event.px, event.py))
         run.signal { onTouch(Touch(event.action, cfg.width, cfg.height, points, event.gesture)) }
     }
 
-    private fun refresh() {
+    @Synchronized private fun refresh() {
         val cfg = video ?: return
         if (!playing || stalled || end.isDone) {
             if (run.output != null) run.pause()
@@ -139,6 +150,7 @@ private class Adapter(private val run: Attempt) : SessionListener {
         val rate = session.profile.musicSampleRate ?: 48000
         val format = Format(cfg.width, cfg.height, cfg.encoderFps, cfg.bitrate, Avc.BASELINE, Audio.PCM16_LE, rate)
         if (format == run.output?.format) return
+        playingReady.complete(Unit)
         run.publish(Output(format, run, session::setCodecConfig, { data, _, key ->
             !end.isDone && session.sendVideoFrame(data, key)
         }, { packet, _ -> !end.isDone && sendPcm(rate, packet) }))
