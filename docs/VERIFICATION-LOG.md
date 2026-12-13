@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-09 — Encryption verification, 2026-12-13 UTC
+
+- Candidate `28708470a5ceae7c2b57783abea6054fbd694ec9`; [successful Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49135951842), job 151149632128. 112/112 independent JCA agreement, body/header and round-trip cases passed using a disposable RSA peer. Legacy AES-ECB exposes repeated blocks; decryption failures return the original plaintext-compatible body. The behavior is documented and tested, not an authenticated integrity or replay-prevention guarantee. Full regression passed (150 JVM, 16 SDK, 44 Python); two credential-dependent cases excluded; QA-06 passed. QA-08 remains blocked.
+- No OEM credential operations, physical compatibility claims, runtime changes, artifact digest changes or new release. Conditional gates not run are not counted again. QA-09 PASS for documented algorithm behavior; P01 4/5; overall 8/42. Next independent gate QA-10.
+
 ### QA-08 — Partial synthetic authentication boundary evidence, 2026-12-13 UTC
 
 - Candidate `26d0d708a2a46be64df558cacdeacc1338b4ae2c`; [completed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49134792124), job 151145938147. 15 synthetic result dispatch and 8 SDK denial/no-retry/cleanup cases passed. Full regression passed: 150 JVM, 16 SDK, 44 Python; QA-06 passed again; two credential-dependent tests explicitly excluded. Positive status is a peer assertion, not verified identity. Credential-dependent acceptance, expiry, replay and substitution remain unverified; QA-08 BLOCKED and receives no acceptance credit.
