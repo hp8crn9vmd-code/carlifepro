@@ -1,0 +1,3 @@
+# QA-08 — Synthetic authentication boundary checks
+
+Test synthetic received status dispatch (positive, negative, missing and malformed), SDK rejection before/after greeting across four routes, cleanup and no retry. Never send HU_AUTHEN_REQUEST or invoke vendor signing. Existing full regression runs first; its two credential-dependent cases remain excluded. A positive status is a peer assertion, not verified identity. Credential-dependent acceptance, replay, expiry and substitution remain BLOCKED pending authorized independent fixtures/provisioning. This run cannot mark QA-08 fully passed. No engine changes.
