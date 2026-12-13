@@ -80,6 +80,9 @@ jobs:
       - name: QA-11 authorized USB debugging relay
         if: github.ref == 'refs/heads/standardize/qa11-usb-debugging' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa11-debug.sh
+      - name: QA-12 wireless debugging relay recovery
+        if: github.ref == 'refs/heads/standardize/qa12-wireless-debugging' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa12-debug.sh
       - name: QA-04 independent artifact integrity
         if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         env:
