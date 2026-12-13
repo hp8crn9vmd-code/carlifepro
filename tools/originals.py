@@ -51,7 +51,7 @@ replacement = b"if (l < 0 || l > (b.size - p).toLong()) return null"
 if original.count(needle) != 1:
     sys.exit("Authorized correction baseline mismatch")
 corrected = original.replace(needle, replacement)
-corrected_oid = hashlib.sha1(b"blob %d\\0" % len(corrected) + corrected).hexdigest().encode()
+corrected_oid = hashlib.sha1(b"blob %d\0" % len(corrected) + corrected).hexdigest().encode()
 manifest = []
 for name, entry in old.items():
     if name == correction:
