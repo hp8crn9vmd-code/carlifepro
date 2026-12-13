@@ -54,6 +54,9 @@ jobs:
       - name: QA-02 three independent reproducible builds
         if: github.ref == 'refs/heads/standardize/qa02-reproducible-build' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa02-reproducible-build.sh
+      - name: QA-05 protocol golden vectors
+        if: github.ref == 'refs/heads/standardize/qa05-protocol-golden' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa05-golden.sh
       - name: Verify and stage the SDK
         run: |
           unset ANDROID_HOME
