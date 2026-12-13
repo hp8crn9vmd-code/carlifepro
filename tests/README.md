@@ -1,0 +1,18 @@
+# CarLifePro test map
+
+| Group | Original inputs and checks |
+| --- | --- |
+| Unit | [JVM tests](../CarLife-Phone-Lib/src/test/kotlin) through the [test-only JUnit filter](LegacySuite.kt). |
+| Integration | [Packaged SDK tests](../sdk/test), D8, Android simulation, loopback USB framing, debugging tunnels, TCP6, recovery, media and touch. |
+| Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
+| Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
+
+## Credential boundary
+
+The pinned baseline includes a credential whose authorization is unverified. The original legacy script runs two tests that exercise it. The wrapper compiles the same engine with the original JVM target and module name. Its separate JUnit launcher excludes exactly `SecurityTest.authSignatureDecryptsWithPublicKey` and `CarLifeSessionTest.authenticationVariants` and requires the other 150 tests to pass. The original scripts and test methods remain intact. The [prior isolated fixture run](../sdk/reports/VERIFICATION-34744ac.md) describes the two simulated cases. They are not counted as passes by the wrapper.
+
+## Artifacts
+
+The full engine JAR and combined SDK AAR are built for local digest and compatibility checks only in a disposable directory. They are never staged by the wrapper. The original packager also produces the released `carlifepro-adapter.aar` from the same SDK classes without the engine. Its digest must match the published adapter. Use a separately authorized engine JAR, Kotlin stdlib and the [adapter-only instructions](../sdk/00-START-HERE.md). Staging includes those instructions, NOTICE, licenses and reports.
+
+See [the SDK verification record](../sdk/VERIFICATION.md). Software emulators and synthetic challenges do not validate physical links, OEM credentials or vehicle interoperability.

@@ -1,0 +1,54 @@
+name: SDK verification
+on:
+  push:
+    branches: [main, 'standardize/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify original files and rejection paths
+        run: bash tests/guards.sh
+      - name: Prepare the existing test toolchain
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip -o kotlin.zip
+          echo 'a118197b0de55ffab2bc8d5cd03a5e39033cfb53383d6931bc761dec0784891a  kotlin.zip' | sha256sum -c -
+          unzip -q kotlin.zip
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          if [[ -d $GITHUB_WORKSPACE/CarLife-Phone-Lib ]]; then
+            python3 -m venv pytest-env
+            pytest-env/bin/pip install pytest==8.4.2
+            echo "$RUNNER_TEMP/pytest-env/bin" >> "$GITHUB_PATH"
+          fi
+          if ! command -v ffmpeg; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Verify and stage the SDK
+        run: |
+          unset ANDROID_HOME
+          ./project release "$RUNNER_TEMP/sdk-release"
+          ./project check
+          git diff --exit-code HEAD
+      - name: Save verified staging files on manual runs
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sdk-release
+          path: ${{ runner.temp }}/sdk-release/
+          if-no-files-found: error
+          retention-days: 7

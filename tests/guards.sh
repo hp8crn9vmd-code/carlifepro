@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Exercise refusal paths with a disposable index, never touching a tracked file.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+./project check
+./project hashes | sha256sum --check --quiet
+expect_failure() {
+    if "$@" > "$tmp/diagnostic" 2>&1; then
+        echo "Expected rejection: $*" >&2
+        exit 1
+    fi
+}
+expect_failure ./project release "$tmp"
+expect_failure ./project unknown
+export GIT_INDEX_FILE="$tmp/index"
+git read-tree HEAD
+git update-index --chmod=-x sdk/build.sh
+expect_failure ./project check
+grep -q 'sdk/build.sh' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse HEAD:README.md),sdk/src/Unexpected.kt"
+expect_failure ./project check
+grep -q 'Unexpected.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --cacheinfo "100644,$(git rev-parse HEAD:README.md),sdk/AndroidManifest.xml"
+expect_failure ./project check
+grep -q 'AndroidManifest.xml' "$tmp/diagnostic"
+echo 'Layout rejection checks passed'

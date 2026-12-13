@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage() {
+    echo 'Usage: ./project {check|hashes|build [DIR]|test [unit|integration]|verify|release [DIR]}'
+    echo "See docs/README.md for prerequisites, test groups and release contents."
+}
+command_name=${1:-help}
+case "$command_name:${2:-}:$#" in
+    help::*|-h::*|--help::*) usage; exit 0 ;;
+    check::1|hashes::1|build::1|release::1|test::1|test:unit:2|test:integration:2|verify::1) ;;
+    build:*:2|release:*:2)
+        [[ -n $2 && ! -e $2 && ! -L $2 ]] || { echo "Use a new output directory" >&2; exit 2; }
+        destination=$(realpath -m -- "$2") ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+root=$(cd "$(dirname "$0")" && pwd -P)
+cd "$root"
+source tools/targets.sh
+if [[ $command_name == hashes ]]; then
+    exec python3 tools/originals.py "$base" --hashes
+fi
+python3 tools/originals.py "$base"
+[[ $command_name != check ]] || exit 0
+
+# Run the existing scripts in a fresh copy. Leave even ignored build products alone.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+git archive HEAD | tar -xf - -C "$work"
+if [[ -d $cache && ! -L $cache ]]; then
+    cp -a --reflink=auto "$cache" "$work/$cache"
+fi
+export PYTHONDONTWRITEBYTECODE=1
+cd "$work"
+if [[ $command_name == test && ${2:-} == unit ]]; then
+    unit_tests
+    (cd "$root"; python3 tools/originals.py "$base")
+    exit 0
+fi
+build_sdk
+sha256sum -c "$root/tools/artifacts.sha256"
+if [[ $command_name != build ]]; then
+    if [[ $command_name != test || ${2:-} != integration ]]; then
+        additional_units
+    fi
+    integration_tests
+    if [[ $command_name != test ]]; then
+        extended_tests
+    fi
+    sha256sum -c "$root/tools/artifacts.sha256"
+fi
+(cd "$root"; python3 tools/originals.py "$base")
+if [[ $command_name == release || $command_name == build ]]; then
+    mkdir "$work/stage"
+    cp "$artifact" "$work/stage/"
+    if [[ $command_name == release ]]; then
+        cp LICENSE sdk/README.md sdk/VERIFICATION.md "$work/stage/"
+        release_notes "$work/stage"
+    fi
+    (cd stage
+     find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../SHA256SUMS
+     cp ../SHA256SUMS .
+     sha256sum --check --quiet SHA256SUMS)
+    if [[ $# == 1 ]]; then
+        mkdir -p "$root/release/out"
+        destination=$(mktemp -d "$root/release/out/$command_name.XXXXXXXX")
+    else
+        mkdir -p -- "$(dirname "$destination")"
+        mkdir -- "$destination"
+    fi
+    cp -R stage/. "$destination/"
+    (cd "$destination"; sha256sum -c --quiet SHA256SUMS)
+    echo "Staged in $destination"
+fi
