@@ -45,6 +45,8 @@ jobs:
           key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('tools/dependency_cache.py', 'dependencies', 'dependencies.sha256', 'integration/robolectric.lock', 'sdk/tests.sha256', 'sdk/robolectric.lock') }}
       - name: Test dependency cache safeguards
         run: python3 tests/test_dependency_cache.py
+      - name: QA-03 controlled HTTPS rate limit verification
+        run: python3 tests/test_dependency_rate_limit.py
       - name: Prepare and verify locked SDK dependencies
         run: |
           python3 tools/dependency_cache.py
