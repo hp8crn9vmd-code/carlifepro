@@ -1,0 +1,16 @@
+AndroidManifest.xml
+R.txt
+classes.jar
+.deps/api35.jar: OK
+.deps/hamcrest-core-1.3.jar: OK
+.deps/junit-4.13.2.jar: OK
+No errors detected in compressed data of build/dex.zip.
+JUnit version 4.13.2
+................USB_ONLY verified authentication, H.264 framing, PCM and touch
+USB_DEBUGGING verified authentication, H.264 framing, PCM and touch
+WIRELESS_DEBUGGING verified authentication, H.264 framing, PCM and touch
+WIRELESS verified authentication, H.264 framing, PCM and touch
+
+Time: 17.706
+
+OK (16 tests)

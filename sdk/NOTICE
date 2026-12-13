@@ -1,0 +1,35 @@
+CarLifePro SDK additions
+Export of sdk/ at 34744ac2f08e5c538a1c74c90a49c774f9ebb1d9
+Base revision 5d4771fe8bada282811923c26fdabe65f769bbb1
+https://github.com/hp8crn9vmd-code/carlifepro
+
+This source export contains the additions to the Android SDK. No original
+engine, emulator, third-party dependency or private credential is bundled.
+Changes consist of the Android adapters, build and packaging tools, tests
+and documentation. The export guide, verification evidence, license
+references and checksums accompany the unmodified SDK files.
+
+The CarLife-Phone-Lib import at c3abf30c0fa46b9df35d19579025985e12962a69
+identifies the underlying library as GPL-3.0 and derived from HeadSwap by
+YegorkaPomidorka and its forks.
+https://github.com/YegorkaPomidorka/headswap
+https://github.com/hp8crn9vmd-code/carlifepro/commit/c3abf30c0fa46b9df35d19579025985e12962a69
+The GPL version 3 text appears in licenses/GPL-3.0.txt.
+
+The original Telemetry.kt and ContentCrypto.kt identify adaptations of FT
+revision 9a01b9e under the Apache License, Version 2.0.
+Copyright 2026 OneAboveAll1964
+https://github.com/OneAboveAll1964
+https://github.com/OneAboveAll1964/ft-app/tree/9a01b9e
+See licenses/FT-LICENSE.txt and licenses/FT-NOTICE.txt for the unchanged
+upstream license and attribution. These engine files are excluded here.
+
+The baseline import describes its Python emulator as a translation of the
+Bridge head-unit emulator. The SDK tests refer to that external fixture.
+The emulator itself is excluded. Retain applicable notices and check the
+rights for any separately supplied engine, test fixture and dependencies.
+
+These notices document upstream provenance. The SDK additions at the
+specified commit have no separate express licensing statement. This
+export does not assign a new license, authorize a credential, establish
+ownership, or confirm redistribution rights for a combined product.
