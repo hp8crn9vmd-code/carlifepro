@@ -1,0 +1,53 @@
+name: CarLife performance benchmark
+on:
+  push:
+    branches: ['verification/performance-a4d45b7']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Remove embedded credentials from temporary runner copy
+        working-directory: CarLife-Phone-Lib
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path('src/main/kotlin/carlife/phone/security/HuAuth.kt')
+          s=p.read_text()
+          s,n=re.subn(r'(PRIVATE_KEY\s*=\s*")[^"]*(")',r'\1\2',s)
+          assert n==1
+          p.write_text(s)
+          PY
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+          cache-disabled: true
+      - name: Runner hardware
+        run: |
+          lscpu | grep -E '^(Architecture|CPU\(s\)|Model name):'
+          free -m
+      - name: Run benchmark on JVM
+        working-directory: CarLife-Phone-Lib
+        run: gradle test --tests carlife.phone.performance.PerformanceBenchmark --no-daemon
+      - name: Print measured results
+        if: always()
+        working-directory: CarLife-Phone-Lib
+        run: |
+          python3 - <<'PY'
+          import pathlib,xml.etree.ElementTree as E
+          p=pathlib.Path('build/test-results/test/TEST-carlife.phone.performance.PerformanceBenchmark.xml')
+          if not p.exists():
+              print('BENCHMARK_RESULT_MISSING')
+              raise SystemExit(1)
+          r=E.parse(p).getroot()
+          for l in (r.findtext('system-out') or '').splitlines():
+              if l.startswith('PERF'): print(l)
+          print('BENCHMARK_STATUS', {k:r.get(k) for k in ('tests','failures','errors','skipped','time')})
+          PY
