@@ -52,25 +52,21 @@ jobs:
           python3 tools/dependency_cache.py
           python3 tools/dependency_cache.py --offline
       - name: QA-02 three independent reproducible builds
-        if: github.ref == 'refs/heads/standardize/qa02-reproducible-build' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa02-reproducible-build' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa02-reproducible-build.sh
       - name: QA-05 protocol golden vectors
         if: github.ref == 'refs/heads/standardize/qa05-protocol-golden' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa05-golden.sh
       - name: QA-06 seeded protocol fuzzing
         run: bash tests/qa06-fuzz.sh
-      - name: Derive corrected candidate digests (no publication)
-        if: github.ref == 'refs/heads/standardize/qa06-protobuf-fix'
-        run: bash tests/qa06-candidate-digests.sh
       - name: Verify and stage the SDK
-        if: github.ref != 'refs/heads/standardize/qa06-protobuf-fix'
         run: |
           unset ANDROID_HOME
           ./project release "$RUNNER_TEMP/sdk-release"
           ./project check
           git diff --exit-code HEAD
       - name: QA-04 independent artifact integrity
-        if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tests/qa04-artifact-integrity.sh "$RUNNER_TEMP/sdk-release"
