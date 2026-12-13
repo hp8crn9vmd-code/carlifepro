@@ -1,0 +1,3 @@
+# QA-09 — Legacy content encryption behavior
+
+Generate a disposable RSA peer and exercise the actual ContentCrypto implementation; no OEM credential or HuAuth signing path. Verify invalid RSA inputs, negotiation guards, reset, 112 payload cases across 14 sizes, independent JCA RSA/AES agreement, clear headers, encrypted command/video payloads and unchanged unencrypted stream. Explicitly reproduce documented legacy limitations: AES-ECB repeated blocks, non-decryptable inbound data returned as plaintext, no authenticated integrity or replay protection. PASS means the documented behavior and limitations are verified, not modern security certification. No change to engine or artifact hashes. QA-08 remains blocked.
