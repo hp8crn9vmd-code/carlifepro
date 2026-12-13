@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-07 — Handshake matrix, deadline gate failed, 2026-12-13 UTC
+
+- Candidate `8981d035b43c2e71b7be685f22ecea5c8417aacf`, branch `standardize/qa07-handshake-matrix`; [Actions evidence](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49132125292), job 151137425899. All 12 representative version/screen matrices passed (1.0, 2.0, 2.1, 3.1, 3.2, 4.0 with screen on/off), including malformed, duplicate and changed greetings. Future version 999.0 was syntactically accepted; this does not establish actual support. QA-06 and existing full SDK regression also passed before QA-07.
+- **CLP-QA07-01:** USB_AOA and WIFI_TCP6 both remained open without a greeting at a synthetic 10-second elapsed monotonic time. No connection/video was reported. Existing silenceCheck logs silence but does not terminate the session. The 10-second deadline is a local test policy, not an OEM protocol requirement. Need explicit design approval on timeout ownership, cancellation/retry mapping and configurable deadline; avoid rejecting slow legitimate head units or modifying established negotiation behavior. No physical compatibility claim. Failed candidate isolated; only documentation committed to main, no additional runtime changes. Acceptance remains 6/42.
+
 ### QA-06 — CLP-QA06-01 resolved and accepted, 2026-12-13 UTC
 
 - User authorized precisely one engine condition correction. Candidate `bfc1ccbb04ba693b0e8cad596937a6a52a7bc5e9`; [full successful verification](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49131208604), job 151134500919. The pinned original snapshot remains unchanged. Guard verifies 80 original files plus the exact approved replacement; independent comparison confirms only one engine line changed. First candidate discovery run 49130844653 reproduced new digests in 3/3 builds; final run pinned and revalidated them. Earlier failed run remains documented.

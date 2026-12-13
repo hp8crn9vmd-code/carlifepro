@@ -8,7 +8,7 @@
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **6/38 software, 0/4 physical; 6/42 total**. P00 revalidated after authorized correction; next: P01 / QA-07.
+- New roadmap acceptance: **6/38 software, 0/4 physical; 6/42 total**. P00 revalidated after authorized correction; QA-07 failed its local missing-greeting deadline gate. Next: resolve CLP-QA07-01; confirm timeout ownership and policy before runtime changes.
 
 ## Phase dashboard
 
@@ -34,7 +34,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-04 | P00 | Artifact integrity | PASS | [Independent package and historical export verification](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49128437315) |
 | QA-05 | P01 | Protocol encoding | PASS | [Golden vectors and 144 round-trip cases; full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129322627) |
 | QA-06 | P01 | Protocol fuzzing | PASS | [100,000/100,000 and full regression after CLP-QA06-01 correction](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49131208604) |
-| QA-07 | P01 | Handshake matrix | NOT_RUN | — |
+| QA-07 | P01 | Handshake matrix | FAIL | [12 matrices passed; two silent-greeting deadline checks failed](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49132125292); CLP-QA07-01. |
 | QA-08 | P01 | Authentication | NOT_RUN | — |
 | QA-09 | P01 | Encryption | NOT_RUN | — |
 | QA-10 | P02 | USB transport | NOT_RUN | — |
