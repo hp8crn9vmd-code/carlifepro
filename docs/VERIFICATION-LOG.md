@@ -19,7 +19,12 @@
 
 ## New execution records
 
-No new roadmap groups executed yet.
+### QA-03 — Initial infrastructure mitigation, 2026-12-13 UTC
+
+- Tested source: `8cb5e0c4b6db122b41bacff94691caffd57ecb29`; branch: standardize/qa03-dependency-resilience; [successful Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49125528838). [Previous main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49124847736) also passed.
+- Ubuntu 24.04, existing JDK 21/Kotlin 2.1.20 toolchain. Six new cache unit checks passed; cold cache populated and verified using pinned SHA-256; offline dependency completeness check passed; cache save succeeded.
+- Existing regression results: 150 JVM, 16 SDK, 44 Python; two pre-existing credential-dependent exclusions; all three reference artifact digests match. Original guard passed for 81/81 baseline files. Candidate comparison: one CI workflow modified, three test/tool/docs files added; no runtime or original dependency changes.
+- Outcome: initial mitigation PASS; overall QA-03 IN_PROGRESS. A warm cache restore and controlled actual HTTP 429 retry test are not yet evidenced. Cache save on a feature branch does not establish cache reuse on main. No production or physical validation claimed.
 
 Append one record per attempt; preserve prior failures and exact results.
 
