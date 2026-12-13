@@ -19,6 +19,12 @@
 
 ## New execution records
 
+### QA-06 — CLP-QA06-01 resolved and accepted, 2026-12-13 UTC
+
+- User authorized precisely one engine condition correction. Candidate `bfc1ccbb04ba693b0e8cad596937a6a52a7bc5e9`; [full successful verification](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49131208604), job 151134500919. The pinned original snapshot remains unchanged. Guard verifies 80 original files plus the exact approved replacement; independent comparison confirms only one engine line changed. First candidate discovery run 49130844653 reproduced new digests in 3/3 builds; final run pinned and revalidated them. Earlier failed run remains documented.
+- QA-02 3/3 fresh builds passed; QA-03 controlled HTTPS/dependency safeguards passed; QA-05 144/144; explicit defect regression passed; QA-06 100,000/100,000, five groups of 20,000, zero failed. Existing regression: 150 JVM, 16 SDK, 44 Python, zero failures, two credential-dependent cases explicitly excluded. QA-04 archive, staging, historical adapter/ZIP/Patch and checksums passed. Manual upload skipped; no new release. Historical adapter is byte-identical. New combined artifacts remain local-only.
+- QA-06 PASS; P00 revalidated; P01 2/5; total 6/42. No claim of physical interoperability or comprehensive security certification. Next QA-07.
+
 ### QA-06 — Protocol fuzzing, failed 2026-12-13 UTC
 
 - Candidate `ae9223b559d6d46aed3a5be5d848bb5cc378fc86`; branch `standardize/qa06-protocol-fuzz`; [failed Actions run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129973296), job 151130531232. Seed 20261213; 100,000 attempts; 95,000 passed; 5,000 failed. Groups: valid wire 20,000/20,000; malformed wire 20,000/20,000; valid protobuf 20,000/20,000; malformed protobuf 15,000/20,000; incremental frames 20,000/20,000.

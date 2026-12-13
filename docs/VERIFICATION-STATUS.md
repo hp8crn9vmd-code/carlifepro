@@ -4,18 +4,18 @@
 
 ## Checkpoint
 
-- Current reviewed source: `4fd0ace1ab9fbeea2445e6932b7233bf2ee6989a`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 files).
-- Existing evidence: Main verification passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. JAR, full AAR (local only), adapter AAR hashes match.
+- Current reviewed source: `bfc1ccbb04ba693b0e8cad596937a6a52a7bc5e9`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 reference files; 80 unchanged, one exact authorized correction CLP-QA06-01).
+- Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **5/38 software, 0/4 physical; 5/42 total**. P00 completed; QA-06 failed. Defect CLP-QA06-01 requires explicit approval before changing the pinned engine. Next: resolve QA-06 without masking failures.
+- New roadmap acceptance: **6/38 software, 0/4 physical; 6/42 total**. P00 revalidated after authorized correction; next: P01 / QA-07.
 
 ## Phase dashboard
 
 | Phase | Status | Passed / planned |
 |---|---|---|
 | P00 Baseline and scope | PASS | 4/4 |
-| P01 Protocol and trust | IN_PROGRESS | 1/5 |
+| P01 Protocol and trust | IN_PROGRESS | 2/5 |
 | P02 Transport and discovery | NOT_RUN | 0/4 |
 | P03 Media, display and input | NOT_RUN | 0/9 |
 | P04 Recovery and performance | NOT_RUN | 0/8 |
@@ -33,7 +33,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-03 | P00 | Dependency verification | PASS | [Controlled HTTPS, warm cache, offline hashes and regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49127665567) |
 | QA-04 | P00 | Artifact integrity | PASS | [Independent package and historical export verification](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49128437315) |
 | QA-05 | P01 | Protocol encoding | PASS | [Golden vectors and 144 round-trip cases; full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129322627) |
-| QA-06 | P01 | Protocol fuzzing | FAIL | [95,000 passed / 5,000 failed](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49129973296); CLP-QA06-01, protobuf length arithmetic overflow. |
+| QA-06 | P01 | Protocol fuzzing | PASS | [100,000/100,000 and full regression after CLP-QA06-01 correction](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49131208604) |
 | QA-07 | P01 | Handshake matrix | NOT_RUN | — |
 | QA-08 | P01 | Authentication | NOT_RUN | — |
 | QA-09 | P01 | Encryption | NOT_RUN | — |
