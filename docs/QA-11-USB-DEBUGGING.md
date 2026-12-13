@@ -1,0 +1,3 @@
+# QA-11 — Authorized USB debugging relay
+
+Exercise the existing public Routes.debug(USB_DEBUGGING, port) API on IPv4 loopback only, using an isolated synthetic peer. Reject invalid port/mode arguments, check unavailable-port bounded retries, protocol-specific fragmented messages, cancellation and socket EOF. Existing full SDK receiver regression supplies successful projection/media integration; new tests focus on failure and teardown. No actual ADB daemon, USB debugging enablement, cable or vehicle tested; no remote hosts, credential operations with OEM data or runtime changes. Require all new cases and full existing regression before acceptance.
