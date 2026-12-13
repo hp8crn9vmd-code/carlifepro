@@ -1,0 +1,57 @@
+name: CarLife isolated verification
+on:
+  push:
+    branches: ['verification/carlife-tests-6ddb78b']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Replace embedded credential in runner only with disposable test key
+        working-directory: CarLife-Phone-Lib
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          f="$(mktemp)"
+          trap 'rm -f "$f"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:1024 -out "$f" 2>/dev/null
+          TEST_KEY="$(openssl pkcs8 -topk8 -nocrypt -in "$f" -outform DER | base64 -w0)" python3 - <<'PY'
+          import os, pathlib, re
+          p = pathlib.Path('src/main/kotlin/carlife/phone/security/HuAuth.kt')
+          s = p.read_text()
+          s, n = re.subn(r'(PRIVATE_KEY\s*=\s*")[^"]*(")', lambda m: m[1] + os.environ['TEST_KEY'] + m[2], s)
+          assert n == 1
+          p.write_text(s)
+          print('Isolated synthetic test credential installed; repository unchanged.')
+          PY
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+          cache-disabled: true
+      - name: Build and test
+        working-directory: CarLife-Phone-Lib
+        run: gradle clean test --no-daemon --continue
+      - name: Summarize test XML
+        if: always()
+        working-directory: CarLife-Phone-Lib
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          paths = glob.glob('build/test-results/test/TEST-*.xml')
+          total = dict(tests=0, failures=0, errors=0, skipped=0)
+          for p in sorted(paths):
+              r=E.parse(p).getroot()
+              counts={k:int(r.get(k,0)) for k in total}
+              print(r.get('name'), counts)
+              for k,v in counts.items(): total[k]+=v
+          print('TOTAL',total,'XML_FILES',len(paths))
+          PY
