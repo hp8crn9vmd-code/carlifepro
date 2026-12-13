@@ -65,6 +65,9 @@ jobs:
           ./project release "$RUNNER_TEMP/sdk-release"
           ./project check
           git diff --exit-code HEAD
+      - name: QA-07 handshake and SDK lifecycle deadlines
+        if: github.ref == 'refs/heads/standardize/qa07-sdk-deadline' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa07-handshake.sh
       - name: QA-04 independent artifact integrity
         if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         env:
