@@ -10,25 +10,29 @@ import javax.crypto.Cipher
 
 /**
  * Phone's response to the authentication request.
- * (`PrivateKeyManager.encryptContentProcess` and `EncryptionUtils.getVerifyCode` in `libencryption.so`).
+ * Implements the two authentication response variants described below.
  *
- * Two variants exist, chosen by the random value the head unit sends:
+ * The response variant is selected by the challenge value received from the head unit:
  * - "2.0;<rnd>" (CarLife 2.0): `md5hex("CARLIFE" + brand + model + sdk + rnd)` in lowercase, where brand, model and
  *   sdk are byte-identical to the fields of the MD_INFO the phone sent ([mdInfoKey]);
  * - anything else: the value after [versionVerify] is RSA-"signed" (RSA/ECB/PKCS1Padding in ENCRYPT_MODE with the
  *   private key). The authentication response is encoded in Base64 without line breaks.
  *
- * The head unit answers with HU_AUTHEN_RESULT. Most head units also accept a session without the response, but some
- * (Mobis CCNC, VW) verify it. Pure JVM: `java.util.Base64` and `javax.crypto` exist on Android API 26+ and in tests.
+ * The head unit reports its authentication result through HU_AUTHEN_RESULT. Authentication requirements vary
+ * by receiver and firmware. The implementation uses standard JVM cryptographic APIs (Android API 26+).
  */
 object HuAuth {
     private const val ERROR_VERSION = "_00.00.00"
     private const val TRANSFORMATION = "RSA/ECB/PKCS1Padding"
 
-    /** Salt `MD5_HEAD` of `libencryption.so`. */
+    /** Protocol-defined prefix used by the V2 digest. */
     private const val V2_SALT = "CARLIFE"
 
-    /** `PRIVATE_KEY` of Baidu's `PrivateKeyManager` (PKCS#8, Base64). */
+    /**
+     * Embedded RSA credential, expected to be Base64-encoded PKCS#8.
+     * Prior documentation attributes it to Baidu's PrivateKeyManager; provenance and authorization are unverified.
+     * The current literal fails Base64 format validation and must not be considered a usable credential.
+     */
     private const val PRIVATE_KEY =
     "IMIICdwIBADANBgkqhkiG9w0BAQEFAASCAmEwggJdAgEAAoGBALzoBR3Io5wxQH+IMy0ekUE50s9ZOEPOI/y3bSwXSZEqU0EgDGVRnFBYhr8MSEkv2THTn5HKsUM3gHd3rpQhRG2JrcaFY+iIEJs2iueXvfKd8UqTUFQOZrc7xCz1npg4KResY4VAEN+W19ez/DsKiCS5LaxmwE844xWibTgjspY9AgMBAAECgYA7C/cVcTKaztZPRr5gWw6iKbXYNBYfM58SDi+kuX64TleJor/dJ55JivJLY0ZxAfDM304gXw/7Z6zTKui5ypA9duYu1Pohk/e5UUMFr0+cEyWzTjCJp/XaA/gEhH8g311qeWcALSo6q55vYtTJpc/OUn98nlsr0Mv4XLgaBI2fwQJBAPBw7TkR4Xuvue2tfxh2Fn2x20NJSRjckS7EipfdLSsgZCbwdQ2XL/k6VX01MfQaLQQ6YCF/vrAL1gkXFBuzFpECQQDJIWJGcoM95ms546hHBzu7D0NmEpEh9b9nMEqRmOkzkitxvGApv1VjvZaX6gMrSANADmoz41STGXFea4nviJLtAkEA29v3H4NZMveJxWsrV5vLjx5MG/FMdP5jh2dS7/DgN5pD21NwRYAk7vnHaErVtccluMMEWj1siZ/ejutaiMWm8QJBAIMM+4nHZ3hXwJoRmj3dmq/AMBL8GhC0nShRMOU5awmtPh13jnj1MHAywgLt+W6kF2oPemegG1dVhqbtDw1CQekCQH3xugE28LS6e29233PUBdipwoyRcbDeth70WDS314b17X1WbTXOWF/D28ZZ49NSr1dRhAQwM8VVC/gHdvNpcqA="
 
@@ -36,15 +40,15 @@ object HuAuth {
         KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(PRIVATE_KEY)))
     }
 
-    /** The "2.0;<rnd>" variant, with Baidu's exact condition. */
+    /** Identifies the V2 challenge format. */
     fun isV2Branch(random: String): Boolean {
         val parts = javaSplit(random, ";")
         return parts.size >= 2 && parts[0] == "2.0" && parts[1].isNotEmpty()
     }
 
     /**
-     * True when Baidu's app sends no response at all: a value without "2.0;" and without "_" makes its
-     * `versionVerify` throw (`substring(-1)`). Mobis CCNC sends "1" and expects that silence.
+     * Identifies challenges for which the existing compatibility rule permits no response.
+     * This rule is used for the documented Mobis CCNC receiver behavior.
      */
     fun baiduStaysSilent(random: String): Boolean = !isV2Branch(random) && !random.contains('_')
 
@@ -55,9 +59,9 @@ object HuAuth {
     }
 
     /**
-     * `PrivateKeyManager.versionVerify` with versionName = [mdVersion]: a suffix after the first "_" that is a newer
-     * version than the phone's (or has a different number of parts) is replaced by "_00.00.00". Without "_" Baidu
-     * throws; here the string stays as is. Non-numeric parts are skipped (Baidu catches the exception).
+     * Compares the challenge's version suffix with [mdVersion]. A newer version or different component count
+     * produces the error-version suffix. A missing suffix leaves the challenge unchanged in this implementation.
+     * Non-numeric components are skipped.
      */
     fun versionVerify(str: String, mdVersion: String = DeviceInfo.MD_VERSION): String {
         val idx = str.indexOf('_')
@@ -77,22 +81,20 @@ object HuAuth {
     }
 
     /**
-     * Baidu's `CONNECT_ENCRYPTION_MD_INFO`: brand + model + sdk of the MD_INFO that was sent. The head unit takes it
-     * from the same MD_INFO, so the fields must match byte for byte.
+     * Concatenates the brand, model and SDK fields sent in MD_INFO. The values must remain consistent with MD_INFO.
      */
     fun mdInfoKey(info: DeviceInfo): String = info.brand + info.model + info.sdk
 
     /**
-     * `getVerifyCode` of `libencryption.so`: md5(MD5_HEAD + str) as lowercase hex. Baidu's APK signature check
-     * (`APP_SIGNATURE_CARLIFE`) is skipped: with a foreign signature it simply returns null. The head unit compares
-     * the same md5 with strcmp.
+     * Returns the V2 digest as lowercase hexadecimal. This implementation does not perform APK signature
+     * verification. The digest alone does not establish application identity or authorization.
      */
     fun verifyCode(str: String): String {
         val d = MessageDigest.getInstance("MD5").digest((V2_SALT + str).toByteArray(Charsets.UTF_8))
         return d.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
     }
 
-    /** encryptValue of MD_AUTHEN_RESPONSE for the head unit's [random] value. */
+    /** Computes the MD_AUTHEN_RESPONSE value for the received challenge. */
     fun encryptValue(random: String, mdInfoKey: String = ""): String {
         if (isV2Branch(random)) return verifyCode(mdInfoKey + javaSplit(random, ";")[1])
         val cipher = Cipher.getInstance(TRANSFORMATION)
