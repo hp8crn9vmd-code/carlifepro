@@ -19,6 +19,12 @@
 
 ## New execution records
 
+### QA-08 — Supplementary trust-boundary evidence, 2026-12-13 UTC
+
+- Candidate `3cf9f54edb13f92ef3dbe73d047a22eada0fad17`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49139159043), job 151159807637: 15/15 status dispatch, 8/8 SDK denial, 12/12 synthetic identity-field and independent MD5 digest comparisons, 9/9 repeated/delayed/new-session notification observations. Full existing regression (150 JVM, 16 SDK, 44 Python) and QA-06 passed again; two credential-dependent cases excluded.
+- Status callbacks are not authenticated peer identity or freshness decisions. The pure V2 digest test is algorithm agreement only. Repeated, delayed and different-session notifications are forwarded. No credential-dependent operations, vendor signing, real receiver verification or new security protocol. No engine, SDK, artifact hash changes or new release.
+- QA-08 remains BLOCKED (no acceptance credit); completing the gate requires authorized protocol-compatible synthetic identity/receiver evidence or a separately authorized security redesign and appropriate receiver support. P01 4/5, overall 9/42; next independent gate QA-11.
+
 ### QA-10 — Simulated USB transport, 2026-12-13 UTC
 
 - Candidate `feb5bcffca336ed6837b8268e6711eefc014ad94`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49137110705), job 151153312965. 13/13 short-read/coalesced framing and EOF cases, 6/6 whole/chunked split-write cases, 2/2 stall/resume/injected failure cases; Android Robolectric competing-accessory selection, isolated permissions, denial, detach and reattach passed. Full regression 150 JVM, 16 SDK, 44 Python passed; two credential-dependent cases excluded, QA-06 passed again.
