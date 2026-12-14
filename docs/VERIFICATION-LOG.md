@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-13 — Native wireless transport and discovery, 2026-12-14 UTC
+
+- Candidate `91b377889c803f8513b824055f7501a9359ea783`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49211821816), job 151393048582: 5/5 TCP6 partial assembly, competing peers, fresh link, framing and all-channel loss cases; 3/3 incomplete TCP6 deadlines; beacon interface disappearance/replacement and probe response passed. Full existing regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained; QA-06 passed again). Original guard and existing artifact verification passed.
+- Local TCP6/UDP simulation, not physical Wi-Fi or car interoperability. No production runtime or artifact digest changes; no new release. QA-13 PASS at simulated scope; P02 4/4, total 12/42; QA-08 remains blocked; next independent gate QA-14.
+
 ### QA-12 — Wireless debugging relay recovery, 2026-12-13 UTC
 
 - Candidate `898989c4141140ca9e33c5debb678e6fd6db1410`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49152560375), job 151202565042. Six invalid argument rejections, three unavailable-tunnel retry matrices, ten protocol-specific relay lifecycle cases and six partial-frame loss, fresh reconnection and retry exhaustion cases passed (25/25). Exact LOST retry events, terminal reasons and EOF cleanup verified. Existing regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained; QA-06 passed again). Original guard and pinned artifact checks passed. Conditional gates not executed are not counted again.
