@@ -120,30 +120,37 @@ jobs:
         run: |
           set -euo pipefail
           unset ANDROID_HOME
-
-          ./project release "$RUNNER_TEMP/sdk-release"
-          ./project check
-
-          JAR_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro.jar' 2>/dev/null | head -n 1)"
-          AAR_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro.aar' 2>/dev/null | head -n 1)"
-          ADAPTER_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro-adapter.aar' 2>/dev/null | head -n 1)"
-
-          if [[ -z "$JAR_PATH" || -z "$AAR_PATH" || -z "$ADAPTER_PATH" ]]; then
-            echo "ERROR: One or more SDK artifacts were not found after staging."
-            find "$GITHUB_WORKSPACE" "$RUNNER_TEMP" -name "carlifepro*" 2>/dev/null || true
-            exit 1
-          fi
-
+          export LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1
+          root="$GITHUB_WORKSPACE"
+          stage="$RUNNER_TEMP/sdk-release"
+          source tools/targets.sh
+          scratch=$(mktemp -d "$RUNNER_TEMP/sdk-full.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          git archive HEAD | tar -xf - -C "$scratch"
+          mkdir -p "$scratch/$(dirname "$cache")"
+          cp -a --reflink=auto "$root/$cache" "$scratch/$cache"
+          (
+            cd "$scratch"
+            python3 tools/dependency_cache.py --offline
+            build_sdk
+            sha256sum -c "$root/tools/artifacts.sha256"
+            cmp sdk/build/carlifepro-adapter.aar "$stage/carlifepro-adapter.aar"
+          )
+          (cd "$stage"; sha256sum -c SHA256SUMS)
           mkdir -p dist
-          cp "$JAR_PATH" dist/carlifepro.jar
-          cp "$AAR_PATH" dist/carlifepro.aar
-          cp "$ADAPTER_PATH" dist/carlifepro-adapter.aar
+          for name in carlifepro.jar carlifepro.aar carlifepro-adapter.aar; do
+            cp "$scratch/sdk/build/$name" "dist/$name"
+            cmp "$scratch/sdk/build/$name" "dist/$name"
+          done
+          ./project check
+          git diff --exit-code HEAD
 
       - name: Save verified staging files on manual run
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: verified-sdk-artifacts
+          if-no-files-found: error
           path: |
             dist/carlifepro.jar
             dist/carlifepro.aar
