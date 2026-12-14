@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-14 — Display negotiation and orientation matrix, 2026-12-14 UTC
+
+- Candidate `dd7c6a718fe206ea28fa9670f09842dbed654a48`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49212817338), job 151396251738: 216/216 session negotiation cases and 6/6 missing-dimension fallback cases. Existing regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained). Original guard and pinned artifact checks passed.
+- Default BAIDU tiers remain landscape; AS_REQUESTED rounds down to multiples of 16. Repeated INIT retains negotiated dimensions, fresh sessions can negotiate a new size. Default 60-fps request falls back to 30; a fixed 60-fps policy does not prove receiver support. No physical encoding, rendering, full-screen or vehicle compatibility claim. No runtime change or new release. QA-14 PASS at negotiation scope; P03 1/9; total 13/42. QA-08 remains blocked. Next independent gate QA-15.
+
 ### QA-13 — Native wireless transport and discovery, 2026-12-14 UTC
 
 - Candidate `91b377889c803f8513b824055f7501a9359ea783`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49211821816), job 151393048582: 5/5 TCP6 partial assembly, competing peers, fresh link, framing and all-channel loss cases; 3/3 incomplete TCP6 deadlines; beacon interface disappearance/replacement and probe response passed. Full existing regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained; QA-06 passed again). Original guard and existing artifact verification passed.
