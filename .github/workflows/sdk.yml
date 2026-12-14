@@ -86,6 +86,9 @@ jobs:
       - name: QA-13 native wireless transport and discovery
         if: github.ref == 'refs/heads/standardize/qa13-native-wireless' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa13-wireless.sh
+      - name: QA-14 display negotiation and orientation matrix
+        if: github.ref == 'refs/heads/standardize/qa14-display-matrix' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa14-display.sh
       - name: QA-04 independent artifact integrity
         if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         env:
