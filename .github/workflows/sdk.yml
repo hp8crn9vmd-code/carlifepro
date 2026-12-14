@@ -83,6 +83,9 @@ jobs:
       - name: QA-12 wireless debugging relay recovery
         if: github.ref == 'refs/heads/standardize/qa12-wireless-debugging' || github.event_name == 'workflow_dispatch'
         run: bash tests/qa12-debug.sh
+      - name: QA-13 native wireless transport and discovery
+        if: github.ref == 'refs/heads/standardize/qa13-native-wireless' || github.event_name == 'workflow_dispatch'
+        run: bash tests/qa13-wireless.sh
       - name: QA-04 independent artifact integrity
         if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
         env:
