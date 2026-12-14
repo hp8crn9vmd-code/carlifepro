@@ -94,6 +94,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tests/qa04-artifact-integrity.sh "$RUNNER_TEMP/sdk-release"
+      - name: Build and attach all three full SDK artifacts
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          unset ANDROID_HOME
+          ./project build
+          mkdir -p "$RUNNER_TEMP/sdk-release/sdk/build"
+          cp -fv sdk/build/carlifepro.jar "$RUNNER_TEMP/sdk-release/sdk/build/"
+          cp -fv sdk/build/carlifepro-adapter.aar "$RUNNER_TEMP/sdk-release/sdk/build/"
+          cp -fv sdk/build/carlifepro.aar "$RUNNER_TEMP/sdk-release/sdk/build/"
+          ls -lh "$RUNNER_TEMP/sdk-release/sdk/build/"
       - name: Save verified staging files on manual runs
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
