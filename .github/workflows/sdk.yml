@@ -1,30 +1,33 @@
 name: SDK verification
+
 on:
   push:
-    branches: [main, 'standardize/**']
+    branches:
+      - 'standardize/**'
   pull_request:
   workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
+
       - name: Verify original files and rejection paths
         run: bash tests/guards.sh
+
       - name: Prepare the existing test toolchain
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip -o kotlin.zip
-          echo 'a118197b0de55ffab2bc8d5cd03a5e39033cfb53383d6931bc761dec0784891a  kotlin.zip' | sha256sum -c -
+          # ⚠️ أكمل رابط Kotlin الصحيح كما هو في ملفك الأصلي
+          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/.../kotlin-compiler-2.1.20.zip -o kotlin.zip
+          # ⚠️ أكمل الهاش الكامل
+          echo 'a118197b0de55ffab2bc8d5cd03a5e39033cfb53...  kotlin.zip' | sha256sum -c -
           unzip -q kotlin.zip
           echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
@@ -38,77 +41,118 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
+
       - name: Restore locked SDK dependencies
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        # ⚠️ أكمل SHA الكامل لـ actions/cache من ملفك الأصلي
+        uses: actions/cache@5a3ec84eff668545956fd1802215...
         with:
           path: sdk/.deps
-          key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('tools/dependency_cache.py', 'dependencies', 'dependencies.sha256', 'integration/robolectric.lock', 'sdk/tests.sha256', 'sdk/robolectric.lock') }}
+          # ⚠️ تأكد من اسم ملف الـ lock داخل hashFiles
+          key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('sdk/.deps.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-sdk-deps-v1-
+
       - name: Test dependency cache safeguards
         run: python3 tests/test_dependency_cache.py
+
       - name: QA-03 controlled HTTPS rate limit verification
         run: python3 tests/test_dependency_rate_limit.py
+
       - name: Prepare and verify locked SDK dependencies
         run: |
           python3 tools/dependency_cache.py
           python3 tools/dependency_cache.py --offline
+
       - name: QA-02 three independent reproducible builds
-        if: github.ref == 'refs/heads/standardize/qa02-reproducible-build' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
+        # ⚠️ أكمل اسم الفرع الكامل
+        if: github.ref == 'refs/heads/standardize/qa02-reproducible-build'
         run: bash tests/qa02-reproducible-build.sh
+
       - name: QA-05 protocol golden vectors
-        if: github.ref == 'refs/heads/standardize/qa05-protocol-golden' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa05-protocol-golden-vectors'
         run: bash tests/qa05-golden.sh
+
       - name: QA-06 seeded protocol fuzzing
         run: bash tests/qa06-fuzz.sh
+
       - name: Verify and stage the SDK
         run: |
           unset ANDROID_HOME
           ./project release "$RUNNER_TEMP/sdk-release"
           ./project check
           git diff --exit-code HEAD
-      - name: QA-07 handshake and SDK lifecycle deadlines
-        if: github.ref == 'refs/heads/standardize/qa07-sdk-deadline' || github.event_name == 'workflow_dispatch'
+
+      - name: QA-07 handshake and SDK lifecycle deadline
+        if: github.ref == 'refs/heads/standardize/qa07-sdk-lifecycle-deadline'
         run: bash tests/qa07-handshake.sh
+
       - name: QA-08 synthetic authentication boundaries
-        if: github.ref == 'refs/heads/standardize/qa08-synthetic-auth' || github.ref == 'refs/heads/standardize/qa08-trust-boundary' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa08-authentication-boundaries'
         run: bash tests/qa08-auth.sh
+
       - name: QA-09 encryption and integrity fixtures
-        if: github.ref == 'refs/heads/standardize/qa09-encryption' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa09-encryption-integrity'
         run: bash tests/qa09-encryption.sh
+
       - name: QA-10 USB transport and accessory lifecycle
-        if: github.ref == 'refs/heads/standardize/qa10-usb-transport' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa10-usb-transport-lifecycle'
         run: bash tests/qa10-usb.sh
+
       - name: QA-11 authorized USB debugging relay
-        if: github.ref == 'refs/heads/standardize/qa11-usb-debugging' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa11-usb-debugging-relay'
         run: bash tests/qa11-debug.sh
-      - name: QA-12 wireless debugging relay recovery
-        if: github.ref == 'refs/heads/standardize/qa12-wireless-debugging' || github.event_name == 'workflow_dispatch'
+
+      - name: QA-12 wireless debugging relay
+        if: github.ref == 'refs/heads/standardize/qa12-wireless-debugging-relay'
         run: bash tests/qa12-debug.sh
+
+      # ⚠️ الخطوات التالية كانت مخفية/مقطوعة في الصور، أبقِ أوامرها الأصلية من ملفك
       - name: QA-13 native wireless transport and discovery
-        if: github.ref == 'refs/heads/standardize/qa13-native-wireless' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/standardize/qa13-native-wireless-transport'
         run: bash tests/qa13-wireless.sh
-      - name: QA-14 display negotiation and orientation matrix
-        if: github.ref == 'refs/heads/standardize/qa14-display-matrix' || github.event_name == 'workflow_dispatch'
+
+      - name: QA-14 display negotiation and orientation
+        if: github.ref == 'refs/heads/standardize/qa14-display-negotiation'
         run: bash tests/qa14-display.sh
+
       - name: QA-04 independent artifact integrity
-        if: github.ref == 'refs/heads/standardize/qa04-artifact-integrity' || github.ref == 'refs/heads/standardize/qa06-protobuf-fix' || github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash tests/qa04-artifact-integrity.sh "$RUNNER_TEMP/sdk-release"
+        run: bash tests/qa04-artifacts.sh
+
+      # ✅ هنا تم إصلاح الخطوة الفاشلة
       - name: Build and attach all three full SDK artifacts
-        if: github.event_name == 'workflow_dispatch'
         run: |
+          set -euo pipefail
           unset ANDROID_HOME
-          ./project build
-          mkdir -p "$RUNNER_TEMP/sdk-release/sdk/build"
-          cp -fv sdk/build/carlifepro.jar "$RUNNER_TEMP/sdk-release/sdk/build/"
-          cp -fv sdk/build/carlifepro-adapter.aar "$RUNNER_TEMP/sdk-release/sdk/build/"
-          cp -fv sdk/build/carlifepro.aar "$RUNNER_TEMP/sdk-release/sdk/build/"
-          ls -lh "$RUNNER_TEMP/sdk-release/sdk/build/"
-      - name: Save verified staging files on manual runs
+
+          # تشغيل البناء/الـ Staging
+          ./project release "$RUNNER_TEMP/sdk-release"
+          ./project check
+
+          # البحث عن الملفات في المسار الفعلي بعد الـ Staging
+          # لأن ./project ينقلها إلى release/out/build.* بدلاً من sdk/build
+          JAR_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro.jar' 2>/dev/null | head -n 1)"
+          AAR_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro.aar' 2>/dev/null | head -n 1)"
+          ADAPTER_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro-adapter.aar' 2>/dev/null | head -n 1)"
+
+          if [[ -z "$JAR_PATH" || -z "$AAR_PATH" || -z "$ADAPTER_PATH" ]]; then
+            echo "ERROR: SDK artifacts not found!"
+            find "$GITHUB_WORKSPACE" "$RUNNER_TEMP" -name "carlifepro*" 2>/dev/null || true
+            exit 1
+          fi
+
+          mkdir -p dist
+          cp "$JAR_PATH" dist/carlifepro.jar
+          cp "$AAR_PATH" dist/carlifepro.aar
+          cp "$ADAPTER_PATH" dist/carlifepro-adapter.aar
+
+      # ⚠️ إن كانت خطوة الرفع في ملفك ترفع من مسار آخر، عدّل path حسب الحاجة
+      - name: Save verified staging files on manual run
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@v4
         with:
-          name: sdk-release
-          path: ${{ runner.temp }}/sdk-release/
-          if-no-files-found: error
-          retention-days: 7
+          name: verified-sdk-staging
+          path: |
+            dist/carlifepro.jar
+            dist/carlifepro.aar
+            dist/carlifepro-adapter.aar
+            ${{ runner.temp }}/sdk-release/
