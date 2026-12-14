@@ -19,6 +19,11 @@
 
 ## New execution records
 
+### QA-12 — Wireless debugging relay recovery, 2026-12-13 UTC
+
+- Candidate `898989c4141140ca9e33c5debb678e6fd6db1410`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49152560375), job 151202565042. Six invalid argument rejections, three unavailable-tunnel retry matrices, ten protocol-specific relay lifecycle cases and six partial-frame loss, fresh reconnection and retry exhaustion cases passed (25/25). Exact LOST retry events, terminal reasons and EOF cleanup verified. Existing regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained; QA-06 passed again). Original guard and pinned artifact checks passed. Conditional gates not executed are not counted again.
+- Local simulated TCP relay interruption only: no physical wireless ADB, radio, phone or vehicle verification. No production runtime or artifact digest changes; no new release. QA-12 PASS; P02 3/4; total 11/42. QA-08 remains blocked. Next independent gate QA-13.
+
 ### QA-11 — Authorized USB debugging relay, 2026-12-13 UTC
 
 - Candidate `583829ec7acfb423bea41d4fc4d59ab0952eec22`, [successful run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49139848143), job 151161982970. Six invalid argument rejections, three unavailable-tunnel retry matrices and ten protocol-specific localhost relay cases passed (fragmented greeting/exit, silent peer and cancellation). Existing full regression passed (150 JVM, 16 SDK, 44 Python; two credential-dependent exclusions retained; QA-06 passed again). Original guard and pinned artifact verification passed. Conditional gates not executed are not counted again.

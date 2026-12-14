@@ -4,11 +4,11 @@
 
 ## Checkpoint
 
-- Current reviewed source: `583829ec7acfb423bea41d4fc4d59ab0952eec22`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 reference files; 80 unchanged, one exact authorized correction CLP-QA06-01).
+- Current reviewed source: `898989c4141140ca9e33c5debb678e6fd6db1410`; pinned original: `a5230a6eee98155a4bae172ee77af47254a149d6` (81 reference files; 80 unchanged, one exact authorized correction CLP-QA06-01).
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **10/38 software, 0/4 physical; 10/42 total**. QA-08 remains blocked; QA-11 authorized local USB debugging relay verified. Next independent gate: P02 / QA-12.
+- New roadmap acceptance: **11/38 software, 0/4 physical; 11/42 total**. QA-08 remains blocked; QA-12 wireless debugging relay recovery verified at simulated scope. Next independent gate: P02 / QA-13.
 
 ## Phase dashboard
 
@@ -16,7 +16,7 @@
 |---|---|---|
 | P00 Baseline and scope | PASS | 4/4 |
 | P01 Protocol and trust | IN_PROGRESS | 4/5 |
-| P02 Transport and discovery | IN_PROGRESS | 2/4 |
+| P02 Transport and discovery | IN_PROGRESS | 3/4 |
 | P03 Media, display and input | NOT_RUN | 0/9 |
 | P04 Recovery and performance | NOT_RUN | 0/8 |
 | P05 Application integration and release readiness | NOT_RUN | 0/8 |
@@ -39,7 +39,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-09 | P01 | Encryption | PASS | [112 round-trip/JCA cases and documented ECB/plaintext-fallback limitations](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49135951842); no authenticated integrity claim. |
 | QA-10 | P02 | USB transport | PASS | [13 read, 6 write, 2 stall/failure cases and Android accessory lifecycle](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49137110705); simulated only. |
 | QA-11 | P02 | USB debugging | PASS | [6 argument rejections, 3 unavailable-tunnel retry matrices and 10 relay lifecycle cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49139848143); local simulation only. |
-| QA-12 | P02 | Wireless debugging | NOT_RUN | — |
+| QA-12 | P02 | Wireless debugging | PASS | [19 relay matrix cases and 6 loss/reconnect cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49152560375); simulated local relay only. |
 | QA-13 | P02 | Native wireless | NOT_RUN | — |
 | QA-14 | P03 | Display matrix | NOT_RUN | — |
 | QA-15 | P03 | Video integrity | NOT_RUN | — |
