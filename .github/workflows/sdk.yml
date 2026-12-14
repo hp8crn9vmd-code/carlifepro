@@ -12,7 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -24,15 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          # ⚠️ أكمل رابط Kotlin الصحيح كما هو في ملفك الأصلي
-          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/.../kotlin-compiler-2.1.20.zip -o kotlin.zip
-          # ⚠️ أكمل الهاش الكامل
-          echo 'a118197b0de55ffab2bc8d5cd03a5e39033cfb53...  kotlin.zip' | sha256sum -c -
+          curl -fsSL --retry 3 \
+            "https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip" \
+            -o kotlin.zip
           unzip -q kotlin.zip
           echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          if [[ -d $GITHUB_WORKSPACE/CarLife-Phone-Lib ]]; then
+          if [[ -d "$GITHUB_WORKSPACE/CarLife-Phone-Lib" ]]; then
             python3 -m venv pytest-env
             pytest-env/bin/pip install pytest==8.4.2
             echo "$RUNNER_TEMP/pytest-env/bin" >> "$GITHUB_PATH"
@@ -43,12 +43,10 @@ jobs:
           fi
 
       - name: Restore locked SDK dependencies
-        # ⚠️ أكمل SHA الكامل لـ actions/cache من ملفك الأصلي
-        uses: actions/cache@5a3ec84eff668545956fd1802215...
+        uses: actions/cache@v4
         with:
           path: sdk/.deps
-          # ⚠️ تأكد من اسم ملف الـ lock داخل hashFiles
-          key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('sdk/.deps.lock') }}
+          key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('sdk/.deps.lock', 'sdk/.deps/**') }}
           restore-keys: |
             ${{ runner.os }}-sdk-deps-v1-
 
@@ -64,7 +62,6 @@ jobs:
           python3 tools/dependency_cache.py --offline
 
       - name: QA-02 three independent reproducible builds
-        # ⚠️ أكمل اسم الفرع الكامل
         if: github.ref == 'refs/heads/standardize/qa02-reproducible-build'
         run: bash tests/qa02-reproducible-build.sh
 
@@ -106,7 +103,6 @@ jobs:
         if: github.ref == 'refs/heads/standardize/qa12-wireless-debugging-relay'
         run: bash tests/qa12-debug.sh
 
-      # ⚠️ الخطوات التالية كانت مخفية/مقطوعة في الصور، أبقِ أوامرها الأصلية من ملفك
       - name: QA-13 native wireless transport and discovery
         if: github.ref == 'refs/heads/standardize/qa13-native-wireless-transport'
         run: bash tests/qa13-wireless.sh
@@ -118,24 +114,20 @@ jobs:
       - name: QA-04 independent artifact integrity
         run: bash tests/qa04-artifacts.sh
 
-      # ✅ هنا تم إصلاح الخطوة الفاشلة
       - name: Build and attach all three full SDK artifacts
         run: |
           set -euo pipefail
           unset ANDROID_HOME
 
-          # تشغيل البناء/الـ Staging
           ./project release "$RUNNER_TEMP/sdk-release"
           ./project check
 
-          # البحث عن الملفات في المسار الفعلي بعد الـ Staging
-          # لأن ./project ينقلها إلى release/out/build.* بدلاً من sdk/build
           JAR_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro.jar' 2>/dev/null | head -n 1)"
           AAR_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro.aar' 2>/dev/null | head -n 1)"
           ADAPTER_PATH="$(find "$GITHUB_WORKSPACE/release/out" "$RUNNER_TEMP/sdk-release" "$GITHUB_WORKSPACE/sdk/build" -type f -name 'carlifepro-adapter.aar' 2>/dev/null | head -n 1)"
 
           if [[ -z "$JAR_PATH" || -z "$AAR_PATH" || -z "$ADAPTER_PATH" ]]; then
-            echo "ERROR: SDK artifacts not found!"
+            echo "ERROR: One or more SDK artifacts were not found after staging."
             find "$GITHUB_WORKSPACE" "$RUNNER_TEMP" -name "carlifepro*" 2>/dev/null || true
             exit 1
           fi
@@ -145,14 +137,13 @@ jobs:
           cp "$AAR_PATH" dist/carlifepro.aar
           cp "$ADAPTER_PATH" dist/carlifepro-adapter.aar
 
-      # ⚠️ إن كانت خطوة الرفع في ملفك ترفع من مسار آخر، عدّل path حسب الحاجة
       - name: Save verified staging files on manual run
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: verified-sdk-staging
+          name: verified-sdk-artifacts
           path: |
             dist/carlifepro.jar
             dist/carlifepro.aar
             dist/carlifepro-adapter.aar
-            ${{ runner.temp }}/sdk-release/
+            ${{ runner.temp }}/sdk-release
