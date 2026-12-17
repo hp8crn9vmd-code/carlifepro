@@ -402,6 +402,51 @@ class ProtocolTest {
         assertArrayEquals(hex("00 00 00 01 67 42 C0 1F AB 00 00 00 01 68 CE"), AnnexB.fixSps(kirin, 1280, 720))
     }
 
+    /** Reference start-code finder: the straightforward byte-by-byte scan the fast scanner must match. */
+    private fun referenceTypes(d: ByteArray): List<Int> {
+        val res = ArrayList<Int>()
+        var prevEnd = Int.MIN_VALUE
+        var i = 0
+        while (i + 2 < d.size) {
+            if (d[i].toInt() == 0 && d[i + 1].toInt() == 0 && d[i + 2].toInt() == 1) {
+                val s = if (i > 0 && d[i - 1].toInt() == 0 && prevEnd <= i - 1) i - 1 else i
+                prevEnd = i + 3
+                if (i + 3 < d.size) res.add(d[i + 3].toInt() and 0x1F)
+                i += 3
+                continue
+            }
+            i++
+        }
+        return res
+    }
+
+    @Test
+    fun annexBFastScanMatchesReferenceOnSeededInput() {
+        val rnd = java.util.Random(0xC0FFEE)
+        repeat(20_000) {
+            // bytes drawn mostly from {0, 1, x} so start codes, runs of zeros and edge positions are frequent
+            val d = ByteArray(rnd.nextInt(64)) { when (rnd.nextInt(4)) { 0, 1 -> 0; 2 -> 1; else -> rnd.nextInt(256).toByte() } }
+            val ref = referenceTypes(d)
+            assertEquals(ref, AnnexB.nalTypes(d))
+            assertEquals(ref.firstOrNull() == AnnexB.NAL_SPS, AnnexB.startsWithSps(d))
+            assertEquals(ref.isNotEmpty() && ref.all { it == AnnexB.NAL_SPS || it == AnnexB.NAL_PPS }, AnnexB.isConfigOnly(d))
+            val firstVcl = ref.firstOrNull { it in AnnexB.NAL_SLICE..AnnexB.NAL_IDR }
+            assertEquals(firstVcl == AnnexB.NAL_IDR, AnnexB.isKeyFrame(d))
+        }
+    }
+
+    @Test
+    fun annexBKeyFrameAndConfigDetection() {
+        assertTrue(AnnexB.isKeyFrame(hex("00 00 00 01 06 05 00 00 00 01 67 AA 00 00 00 01 68 BB 00 00 00 01 65 CC")))
+        assertFalse(AnnexB.isKeyFrame(hex("00 00 00 01 09 F0 00 00 00 01 41 9A")))
+        assertFalse(AnnexB.isKeyFrame(ByteArray(0)))
+        assertTrue(AnnexB.isConfigOnly(hex("00 00 00 01 67 AA 00 00 01 68 BB")))
+        assertFalse(AnnexB.isConfigOnly(hex("00 00 00 01 67 AA 00 00 00 01 65 CC")))
+        assertFalse(AnnexB.isConfigOnly(hex("AA BB CC")))
+        assertEquals("profile_idc=66 constraints=0x80 level_idc=31", AnnexB.describeSps(hex("00 00 00 01 06 00 00 00 01 67 42 80 1F")))
+        assertNull(AnnexB.describeSps(hex("00 00 00 01 41 9A")))
+    }
+
     @Test
     fun annexBNormalizeAndGlue() {
         val three = hex("00 00 01 67 AA 00 00 01 68 BB 00 00 00 01 65 CC")

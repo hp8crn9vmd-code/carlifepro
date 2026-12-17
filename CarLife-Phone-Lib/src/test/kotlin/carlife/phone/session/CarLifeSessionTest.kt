@@ -699,4 +699,28 @@ class CarLifeSessionTest {
         assertNull(s.profile.maxVideoPacket)
         assertTrue(AnnexB.isKeyFrame(idr))
     }
+
+    @Test
+    fun newCodecConfigMidStreamIsSentBeforeTheNextKeyFrame() {
+        val (s, t, _) = session()
+        connect(t)
+        startVideo(s, t)
+        assertTrue(s.sendVideoFrame(idr))
+        assertTrue(s.sendVideoFrame(pFrame))
+        // the encoder is reconfigured: new SPS/PPS arrive as a config-only buffer
+        val sps2 = Hex.parse("00 00 00 01 67 64 00 28 AC")
+        val pps2 = Hex.parse("00 00 00 01 68 EE 3C B0")
+        assertTrue(s.sendVideoFrame(sps2 + pps2))
+        // a P frame encoded against the old parameters must not reach the head unit after the new config
+        assertFalse(s.sendVideoFrame(pFrame))
+        assertTrue(s.sendVideoFrame(idr))
+        val frames = videoData(t).map { it.data }
+        assertEquals(3, frames.size)
+        assertArrayEquals(sps + pps + idr, frames[0])
+        assertArrayEquals(pFrame, frames[1])
+        assertArrayEquals(sps2 + pps2 + idr, frames[2])
+        // the same configuration again changes nothing
+        s.setCodecConfig(sps2 + pps2)
+        assertTrue(s.sendVideoFrame(pFrame))
+    }
 }

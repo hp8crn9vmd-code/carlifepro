@@ -7,6 +7,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -21,14 +28,26 @@ jobs:
       - name: Verify original files and rejection paths
         run: bash tests/guards.sh
 
+      - name: Restore the Kotlin compiler
+        id: kotlinc
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/kotlinc
+          key: ${{ runner.os }}-kotlinc-2.1.20-v1
+
       - name: Prepare the existing test toolchain
+        env:
+          KOTLINC_CACHED: ${{ steps.kotlinc.outputs.cache-hit }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 \
-            "https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip" \
-            -o kotlin.zip
-          unzip -q kotlin.zip
+          if [[ $KOTLINC_CACHED != true ]]; then
+            curl -fsSL --retry 3 \
+              "https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip" \
+              -o kotlin.zip
+            echo "a118197b0de55ffab2bc8d5cd03a5e39033cfb53383d6931bc761dec0784891a  kotlin.zip" | sha256sum -c -
+            unzip -q kotlin.zip
+          fi
           echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
@@ -110,6 +129,9 @@ jobs:
       - name: QA-14 display negotiation and orientation
         if: github.ref == 'refs/heads/standardize/qa14-display-negotiation'
         run: bash tests/qa14-display.sh
+
+      - name: QA-15 video integrity (real H.264 through the session and a loopback transport)
+        run: bash tests/qa15-video.sh
 
       - name: QA-04 independent artifact integrity
         env:
