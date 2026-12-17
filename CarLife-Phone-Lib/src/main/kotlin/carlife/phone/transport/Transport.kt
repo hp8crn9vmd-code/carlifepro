@@ -65,9 +65,30 @@ interface Transport {
     /** Measured video drain rate in bytes per second (0 = not measured yet). */
     val drainBytesPerSec: Double get() = 0.0
 
+    /** How long the oldest queued (or in-progress) video frame has waited, zero when none. */
+    val oldestVideoAgeMs: Long get() = 0L
+
     /** Times the inbound stream lost its framing and regained it. */
     val framingLost: Int get() = 0
     val framingRecovered: Int get() = 0
+}
+
+/** Enqueue times of the video frames a transport holds, oldest first (frames leave in FIFO order). */
+class VideoAges(private val clock: () -> Long) {
+    private val times = ArrayDeque<Long>()
+
+    @Synchronized
+    fun enqueued() {
+        times.addLast(clock())
+    }
+
+    @Synchronized
+    fun written() {
+        times.removeFirstOrNull()
+    }
+
+    @Synchronized
+    fun oldestMs(): Long = times.firstOrNull()?.let { (clock() - it).coerceAtLeast(0) } ?: 0L
 }
 
 /** Measures how fast video leaves the transport: bytes of video per second of busy write time, smoothed. */
@@ -89,7 +110,9 @@ class DrainMeter(private val windowMs: Long = 1000L) {
         if (winVideoBytes > 0 && winBusyNs >= MIN_BUSY_NS) {
             val sample = winVideoBytes * 1e9 / winBusyNs
             val old = bytesPerSec
-            bytesPerSec = if (old <= 0) sample else ALPHA * sample + (1 - ALPHA) * old
+            // A drop is taken at once (the head unit slowed down: the queue limit must shrink now, not after several
+            // windows); a rise is smoothed so one fast window does not admit a long backlog.
+            bytesPerSec = if (old <= 0 || sample < old) sample else ALPHA * sample + (1 - ALPHA) * old
         }
         winStartMs = nowMs
         winVideoBytes = 0

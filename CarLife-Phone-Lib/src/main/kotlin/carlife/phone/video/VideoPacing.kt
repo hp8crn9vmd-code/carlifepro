@@ -23,9 +23,13 @@ object VideoQueueLimit {
         if (drainBytesPerSec > 0) (queueBytes * 1000 / drainBytesPerSec).toLong() else 0L
 
     /**
-     * The queue is full: more than [MAX_FRAMES] frames, or more bytes than ~[MAX_BACKLOG_MS] of drain. The new frame
+     * The queue is full: more than [MAX_FRAMES] frames, more bytes than ~[MAX_BACKLOG_MS] of drain or (with
+     * `oldestAgeMs`) a queued frame that has already waited longer than [MAX_BACKLOG_MS]. The new frame
      * does not count, so an empty queue always takes a frame (a 160 KB key frame included).
      */
+    fun overflow(queueFrames: Int, queueBytes: Long, drainBytesPerSec: Double, oldestAgeMs: Long): Boolean =
+        oldestAgeMs > MAX_BACKLOG_MS || overflow(queueFrames, queueBytes, drainBytesPerSec)
+
     fun overflow(queueFrames: Int, queueBytes: Long, drainBytesPerSec: Double): Boolean {
         if (queueFrames > MAX_FRAMES) return true
         val limit = if (drainBytesPerSec > 0) maxOf((drainBytesPerSec * MAX_BACKLOG_MS / 1000).toLong(), MIN_BYTES)
