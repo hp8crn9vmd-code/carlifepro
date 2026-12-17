@@ -14,5 +14,8 @@ fun main(args: Array<String>) {
     val run = JUnitCore().run(request)
     println("Legacy JUnit executed ${run.runCount}, failures ${run.failureCount}, ignored ${run.ignoreCount}, explicitly excluded ${excluded.size}")
     run.failures.forEach { println(it.description.toString() + " " + it.exception.javaClass.name) }
-    check(run.wasSuccessful() && run.runCount == 150)
+    check(run.wasSuccessful() && run.runCount == EXPECTED_TESTS)
 }
+
+/** Every JVM test must run: a lower count means a test class or method was silently lost. */
+private const val EXPECTED_TESTS = 153

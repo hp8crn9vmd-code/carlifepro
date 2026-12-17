@@ -10,6 +10,8 @@
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
 - New roadmap acceptance: **13/38 software, 0/4 physical; 13/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P03 / QA-15.
 
+- 2026-12-17 — [CLP-IMP-01](CLP-IMP-01.md): owner-authorized engine improvements (mid-stream codec reconfiguration fix, allocation-free H.264 scanning, zero-copy stream writes). New pinned baseline `f2c82022477117def2add1a951dc475a4af4bcc7`; new engine JAR and full AAR digests reproduced twice locally (the previous digests reproduced on the same toolchain); adapter AAR unchanged. 153 JVM tests. QA-15 7/7 locally; acceptance waits for the CI run on the pull request.
+
 ## Phase dashboard
 
 | Phase | Status | Passed / planned |
@@ -42,7 +44,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-12 | P02 | Wireless debugging | PASS | [19 relay matrix cases and 6 loss/reconnect cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49152560375); simulated local relay only. |
 | QA-13 | P02 | Native wireless | PASS | [5 TCP6 partial assembly/recovery cases, 3 setup deadlines and beacon interface/probe test](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49211821816); local simulation only. |
 | QA-14 | P03 | Display matrix | PASS | [216 session negotiations and 6 fallback cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49212817338); simulated negotiation only; native rendering and live rotation not established. |
-| QA-15 | P03 | Video integrity | NOT_RUN | — |
+| QA-15 | P03 | Video integrity | IN_PROGRESS | [7/7 local cases, 840 frames](QA-15-VIDEO-INTEGRITY.md); found and fixed the mid-stream reconfiguration defect (CLP-IMP-01). CI evidence pending. |
 | QA-16 | P03 | Frame pacing | NOT_RUN | — |
 | QA-17 | P03 | Bitrate control | NOT_RUN | — |
 | QA-18 | P03 | Audio integrity | NOT_RUN | — |
