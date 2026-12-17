@@ -140,10 +140,8 @@ class StreamTransport(
                 val video = p.channel == Channel.VIDEO
                 if (video) videoWriteStartedMs = clock()
                 val t0 = System.nanoTime()
-                val parts = if (wholeWrites) Wire.writeWhole(p.channel, p.inner) else Wire.writeSequence(p.channel, p.inner)
                 try {
-                    for (part in parts) output.write(part)
-                    output.flush()
+                    writeFramed(p.channel, p.inner)
                 } finally {
                     if (video) {
                         videoWriteStartedMs = -1L
@@ -161,6 +159,25 @@ class StreamTransport(
                 shutdown("write error: ${e.message}", onClosed)
             }
         }
+    }
+
+    /**
+     * Writes one message exactly as [Wire.writeSequence] / [Wire.writeWhole] describe it (same write boundaries), but
+     * straight from [inner] without copying it into per-chunk arrays.
+     */
+    private fun writeFramed(channel: Int, inner: ByteArray) {
+        output.write(Wire.outerHeader(channel, inner.size))
+        if (wholeWrites) {
+            if (inner.isNotEmpty()) output.write(inner)
+        } else {
+            var off = 0
+            while (off < inner.size) {
+                val n = minOf(Wire.CHUNK, inner.size - off)
+                output.write(inner, off, n)
+                off += n
+            }
+        }
+        output.flush()
     }
 
     /** The link failed: release the descriptor and the other thread, then report once. */

@@ -651,9 +651,18 @@ class CarLifeSession(
     /**
      * Codec configuration (SPS + PPS, Annex-B), for example the `BUFFER_FLAG_CODEC_CONFIG` buffer of Android's
      * MediaCodec. It is put in front of key frames that do not carry it.
+     *
+     * A configuration that differs from the previous one (the encoder was reconfigured, for example for a new size
+     * or profile) is sent again in front of the next key frame; frames before that key frame are held back, because
+     * they would be decoded against the old parameter sets.
      */
     fun setCodecConfig(csd: ByteArray) {
-        synchronized(videoLock) { this.csd = AnnexB.normalize(csd) }
+        val normalized = AnnexB.normalize(csd)
+        synchronized(videoLock) {
+            val old = this.csd
+            if (old != null && !old.contentEquals(normalized)) csdPending = true
+            this.csd = normalized
+        }
         log.info("video: codec config ${csd.size} B ${AnnexB.describeSps(csd) ?: ""}".trimEnd())
     }
 
@@ -664,12 +673,9 @@ class CarLifeSession(
      */
     fun sendVideoFrame(frame: ByteArray, keyFrame: Boolean = AnnexB.isKeyFrame(frame)): Boolean {
         if (closed.get() || frame.isEmpty()) return false
-        if (!keyFrame) {
-            val types = AnnexB.nalTypes(frame)
-            if (types.isNotEmpty() && types.all { it == AnnexB.NAL_SPS || it == AnnexB.NAL_PPS }) {
-                setCodecConfig(frame)
-                return true
-            }
+        if (!keyFrame && AnnexB.isConfigOnly(frame)) {
+            setCodecConfig(frame)
+            return true
         }
         val now = clock()
         var requestIdr = false

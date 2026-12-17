@@ -16,21 +16,35 @@ object AnnexB {
     const val NAL_SPS = 7
     const val NAL_PPS = 8
 
-    /** Start code positions: (start of the code, code length 3 or 4). */
-    private fun startCodes(d: ByteArray): List<IntArray> {
-        val res = ArrayList<IntArray>()
+    /**
+     * Calls [f] with (start of the code, code length 3 or 4) for every start code, in order, until [f] returns false.
+     * Allocation free; skips three bytes at a time where no start code can begin (hot path: every video frame).
+     */
+    private inline fun scan(d: ByteArray, f: (start: Int, len: Int) -> Boolean) {
+        var prevEnd = Int.MIN_VALUE
         var i = 0
-        while (i + 2 < d.size) {
-            if (d[i].toInt() == 0 && d[i + 1].toInt() == 0) {
-                if (d[i + 2].toInt() == 1) {
-                    val s = if (i > 0 && d[i - 1].toInt() == 0 && (res.isEmpty() || res.last()[0] + res.last()[1] <= i - 1)) i - 1 else i
-                    res.add(intArrayOf(s, i + 3 - s))
-                    i += 3
-                    continue
-                }
+        val last = d.size - 2
+        while (i < last) {
+            val c = d[i + 2].toInt()
+            if (c != 0 && c != 1) {
+                i += 3
+                continue
+            }
+            if (c == 1 && d[i].toInt() == 0 && d[i + 1].toInt() == 0) {
+                val s = if (i > 0 && d[i - 1].toInt() == 0 && prevEnd <= i - 1) i - 1 else i
+                prevEnd = i + 3
+                if (!f(s, i + 3 - s)) return
+                i += 3
+                continue
             }
             i++
         }
+    }
+
+    /** Start code positions: (start of the code, code length 3 or 4). */
+    private fun startCodes(d: ByteArray): List<IntArray> {
+        val res = ArrayList<IntArray>()
+        scan(d) { s, len -> res.add(intArrayOf(s, len)); true }
         return res
     }
 
@@ -52,16 +66,59 @@ object AnnexB {
     /** nal_unit_type of every NAL unit, in order. */
     fun nalTypes(d: ByteArray): List<Int> {
         val res = ArrayList<Int>()
-        for (s in startCodes(d)) {
-            val p = s[0] + s[1]
+        scan(d) { s, len ->
+            val p = s + len
             if (p < d.size) res.add(d[p].toInt() and 0x1F)
+            true
         }
         return res
     }
 
-    fun startsWithSps(d: ByteArray): Boolean = nalTypes(d).firstOrNull() == NAL_SPS
+    /** nal_unit_type of the first NAL unit, or -1. */
+    private fun firstType(d: ByteArray): Int {
+        var t = -1
+        scan(d) { s, len ->
+            val p = s + len
+            if (p < d.size) {
+                t = d[p].toInt() and 0x1F
+                false
+            } else true
+        }
+        return t
+    }
 
-    fun isKeyFrame(d: ByteArray): Boolean = NAL_IDR in nalTypes(d)
+    fun startsWithSps(d: ByteArray): Boolean = firstType(d) == NAL_SPS
+
+    /**
+     * True when the access unit holds an IDR slice. All slices of one picture share the NAL type, so the scan stops
+     * at the first slice instead of walking the whole frame.
+     */
+    fun isKeyFrame(d: ByteArray): Boolean {
+        var key = false
+        scan(d) { s, len ->
+            val p = s + len
+            if (p >= d.size) return@scan true
+            val t = d[p].toInt() and 0x1F
+            if (t == NAL_IDR) key = true
+            !key && t !in NAL_SLICE..NAL_IDR
+        }
+        return key
+    }
+
+    /** True when [d] holds only SPS/PPS NAL units (a codec configuration buffer). Stops at the first other unit. */
+    fun isConfigOnly(d: ByteArray): Boolean {
+        var any = false
+        var only = true
+        scan(d) { s, len ->
+            val p = s + len
+            if (p >= d.size) return@scan true
+            val t = d[p].toInt() and 0x1F
+            any = true
+            only = t == NAL_SPS || t == NAL_PPS
+            only
+        }
+        return any && only
+    }
 
     /**
      * Minimal H.264 level_idc for a w x h frame at 30 fps by MaxFS: 31 up to 720p (3600 MBs), 40 up to 8192 MBs
@@ -88,18 +145,19 @@ object AnnexB {
      */
     fun fixSps(d: ByteArray, w: Int, h: Int): ByteArray {
         var out = d
-        for (s in startCodes(d)) {
-            val p = s[0] + s[1]
-            if (p + 3 >= d.size || (d[p].toInt() and 0x1F) != NAL_SPS) continue
+        scan(d) { s, len ->
+            val p = s + len
+            if (p + 3 >= d.size || (d[p].toInt() and 0x1F) != NAL_SPS) return@scan true
             val profile = d[p + 1].toInt() and 0xFF
             val level = d[p + 3].toInt() and 0xFF
-            if (level <= 41) continue
+            if (level <= 41) return@scan true
             val cons = if (profile == 66) (d[p + 2].toInt() or 0x80).toByte() else d[p + 2]
             val lvl = levelFor(w, h).toByte()
-            if (cons == d[p + 2] && lvl == d[p + 3]) continue
+            if (cons == d[p + 2] && lvl == d[p + 3]) return@scan true
             if (out === d) out = d.copyOf()
             out[p + 2] = cons
             out[p + 3] = lvl
+            true
         }
         return out
     }
@@ -113,12 +171,14 @@ object AnnexB {
 
     /** "profile_idc=66 constraints=0x80 level_idc=31" of the first SPS, or null. */
     fun describeSps(d: ByteArray): String? {
-        for (s in startCodes(d)) {
-            val p = s[0] + s[1]
-            if (p + 3 >= d.size || (d[p].toInt() and 0x1F) != NAL_SPS) continue
-            return "profile_idc=${d[p + 1].toInt() and 0xFF} constraints=0x%02X level_idc=${d[p + 3].toInt() and 0xFF}"
+        var r: String? = null
+        scan(d) { s, len ->
+            val p = s + len
+            if (p + 3 >= d.size || (d[p].toInt() and 0x1F) != NAL_SPS) return@scan true
+            r = "profile_idc=${d[p + 1].toInt() and 0xFF} constraints=0x%02X level_idc=${d[p + 3].toInt() and 0xFF}"
                 .format(d[p + 2].toInt() and 0xFF)
+            false
         }
-        return null
+        return r
     }
 }
