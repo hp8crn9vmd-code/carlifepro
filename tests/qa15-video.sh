@@ -28,7 +28,7 @@ encode drops 1280x720 90 -profile:v baseline -g 15 -keyint_min 15 -bf 0
 encode level52 1280x720 60 -profile:v baseline -level 5.2 -g 30 -keyint_min 30 -bf 0
 (
  cd "$work"
- python3 tools/dependency_cache.py --offline
+ test_jars
  compile_engine
  cp=sdk/build/carlifepro.jar:sdk/.deps/junit-4.13.2.jar:sdk/.deps/hamcrest-core-1.3.jar
  kotlinc -jvm-target 17 -cp "$cp" tests/QA15Video.kt CarLife-Phone-Lib/src/test/kotlin/carlife/phone/session/FakeHeadUnit.kt -d qa15.jar
