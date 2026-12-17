@@ -5,12 +5,13 @@
 | Unit | [JVM tests](../CarLife-Phone-Lib/src/test/kotlin) through the [test-only JUnit filter](LegacySuite.kt). |
 | Integration | [Packaged SDK tests](../sdk/test), D8, Android simulation, loopback USB framing, debugging tunnels, TCP6, recovery, media and touch. |
 | Video integrity | [QA-15](../docs/QA-15-VIDEO-INTEGRITY.md): real libx264 streams through the session and a loopback transport, byte-exact and frame-exact (`bash tests/qa15-video.sh`). |
+| Frame pacing | [QA-16](../docs/QA-16-FRAME-PACING.md): FPS, jitter, latency, slow and stopped head unit, key frame recovery (`bash tests/qa16-pacing.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 
 ## Credential boundary
 
-The pinned baseline includes a credential whose authorization is unverified. The original legacy script runs two tests that exercise it. The wrapper compiles the same engine with the original JVM target and module name. Its separate JUnit launcher excludes exactly `SecurityTest.authSignatureDecryptsWithPublicKey` and `CarLifeSessionTest.authenticationVariants` and requires the other 153 tests to pass. The original scripts and test methods remain intact. The [prior isolated fixture run](../sdk/reports/VERIFICATION-34744ac.md) describes the two simulated cases. They are not counted as passes by the wrapper.
+The pinned baseline includes a credential whose authorization is unverified. The original legacy script runs two tests that exercise it. The wrapper compiles the same engine with the original JVM target and module name. Its separate JUnit launcher excludes exactly `SecurityTest.authSignatureDecryptsWithPublicKey` and `CarLifeSessionTest.authenticationVariants` and requires the other 156 tests to pass. The original scripts and test methods remain intact. The [prior isolated fixture run](../sdk/reports/VERIFICATION-34744ac.md) describes the two simulated cases. They are not counted as passes by the wrapper.
 
 ## Artifacts
 

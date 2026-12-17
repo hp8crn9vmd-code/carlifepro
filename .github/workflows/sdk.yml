@@ -133,6 +133,9 @@ jobs:
       - name: QA-15 video integrity (real H.264 through the session and a loopback transport)
         run: bash tests/qa15-video.sh
 
+      - name: QA-16 frame pacing (steady rates, slow and stopped head unit)
+        run: bash tests/qa16-pacing.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}
