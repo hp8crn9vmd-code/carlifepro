@@ -33,6 +33,9 @@ app="$scratch/app"
 cp -r tests/qa32-consumer "$app"
 mkdir -p "$app/app/libs"
 cp "$work/sdk/build/carlifepro.aar" "$work/sdk/build/carlifepro-adapter.aar" "$work/sdk/build/carlifepro.jar" "$app/app/libs/"
+# QA-31 reuses this script for the combined app: QA32_SDKS=combined QA32_CARLINK_AAR=<verified carlinkpro.aar>
+sdks=${QA32_SDKS:-full adapter}
+if [[ $sdks == *combined* ]]; then cp "${QA32_CARLINK_AAR:?}" "$app/app/libs/carlinkpro.aar"; fi
 echo "sdk.dir=$ANDROID_HOME" > "$app/local.properties"
 bt="$ANDROID_HOME/build-tools/35.0.0"
 if [[ ! -x $bt/aapt2 || ! -f $ANDROID_HOME/platforms/android-35/android.jar ]]; then
@@ -46,7 +49,7 @@ gradle() { # retries only on a 429 from Maven Central
  done
  cat "$scratch/gradle.log"; return 1
 }
-for sdk in full adapter; do
+for sdk in $sdks; do
  for kind in debug release minified; do
   case $kind in
    debug) gradle -Psdk=$sdk :app:clean :app:assembleDebug; apk="$app/app/build/outputs/apk/debug/app-debug.apk" ;;
@@ -63,6 +66,11 @@ for sdk in full adapter; do
   dex=$("$bt/dexdump" "$apk" 2>/dev/null | grep -c "Class descriptor  : 'Lcarlife/phone/" || true)
   size=$(stat -c %s "$apk")
   echo "QA-32 $sdk $kind: $size bytes, $dex carlife classes in dex, signed, minSdk 29, usb.accessory optional"
+  if [[ $sdk == combined && $kind != minified ]]; then
+   link=$("$bt/dexdump" "$apk" 2>/dev/null | grep -c "Class descriptor  : 'Lcarlinkpro/" || true)
+   echo "QA-31 combined $kind: $link carlinkpro classes next to $dex carlife classes"
+   (( link > 100 ))
+  fi
   if [[ $kind != minified ]]; then (( dex > 200 ))
   else # renamed by R8: the SDK code is still there under short names, reached from the kept activity
    classes=$("$bt/dexdump" "$apk" 2>/dev/null | grep "Class descriptor" || true)
@@ -75,7 +83,11 @@ for sdk in full adapter; do
  deps=$(gradle -Psdk=$sdk :app:dependencies --configuration releaseRuntimeClasspath && grep -E '^[+\\]---' "$scratch/gradle.log" | sed 's/ (.*//' | sort -u | tr '\n' ' ')
  echo "QA-32 $sdk runtime dependencies: $deps"
  [[ $deps == *"org.jetbrains.kotlin:kotlin-stdlib:2.1.20"* ]]
- [[ $(grep -cE '^[+\\]---' "$scratch/gradle.log") == 1 ]]
+ if [[ $sdk == combined ]]; then # CarLinkPro needs kotlinx-coroutines (its README); nothing else
+  [[ $deps == *"kotlinx-coroutines-core:1.10.1"* && $(grep -cE '^[+\\]---' "$scratch/gradle.log") == 2 ]]
+ else
+  [[ $(grep -cE '^[+\\]---' "$scratch/gradle.log") == 1 ]]
+ fi
 done
 ./project check
 git diff --exit-code HEAD

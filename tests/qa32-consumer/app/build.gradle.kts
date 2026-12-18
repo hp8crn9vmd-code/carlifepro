@@ -1,5 +1,6 @@
 // QA-32 consumer: a minimal app that uses the CarLifePro SDK the way docs/INTEGRATION.md says.
-// -Psdk=full uses the full AAR (engine inside); -Psdk=adapter uses the adapter-only AAR plus the engine JAR.
+// -Psdk=full uses the full AAR (engine inside); -Psdk=adapter uses the adapter-only AAR plus the engine JAR;
+// -Psdk=combined adds CarLinkPro's AAR and its coroutines dependency next to the full CarLifePro AAR (QA-31).
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -29,10 +30,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    if (sdk == "combined") sourceSets["main"].java.srcDir("src/combined/java")
 }
 
 dependencies {
-    if (sdk == "full") implementation(files("libs/carlifepro.aar"))
+    if (sdk == "combined") {
+        implementation(files("libs/carlifepro.aar"))
+        implementation(files("libs/carlinkpro.aar"))
+        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
+    } else if (sdk == "full") implementation(files("libs/carlifepro.aar"))
     else { implementation(files("libs/carlifepro-adapter.aar")); implementation(files("libs/carlifepro.jar")) }
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.1.20")
 }

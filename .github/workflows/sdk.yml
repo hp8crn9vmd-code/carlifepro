@@ -184,6 +184,9 @@ jobs:
       - name: QA-33 R8 compatibility (minified SDK behaves like the plain one)
         run: bash tests/qa33-r8.sh
 
+      - name: QA-31 combined SDK (CarLinkPro read-only from its pinned commit)
+        run: bash tests/qa31-combined.sh
+
       - name: QA-36 security audit (redacted secret scan, API audit, SBOM and OSV advisories)
         run: bash tests/qa36-security.sh
 
