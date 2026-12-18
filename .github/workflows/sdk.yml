@@ -195,6 +195,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash tests/qa37-api.sh
 
+      - name: QA-38 release validation (staged candidate, checksums, provenance, clean install, licenses, docs; publishes nothing)
+        env:
+          QA38_OUT: ${{ runner.temp }}/qa38
+        run: bash tests/qa38-release.sh
+
+      - name: Keep the QA-38 release candidate (a workflow artifact, not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa38-release-candidate
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/qa38
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

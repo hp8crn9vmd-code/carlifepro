@@ -27,6 +27,7 @@
 | Permissions | [QA-35](../docs/QA-35-PERMISSIONS.md): MediaProjection consent denied and granted on the emulators (foreground service, real encoder), stop during capture; USB permission and revocation by Robolectric (same `emulator` job). |
 | Security audit | [QA-36](../docs/QA-36-SECURITY-AUDIT.md): redacted secret scan of sources and artifacts, adapter AAR free of credentials, forbidden API audit, SBOM and OSV advisories (`bash tests/qa36-security.sh`). |
 | API compatibility | [QA-37](../docs/QA-37-API-COMPATIBILITY.md): public JVM signatures of the SDK against the released AAR and of the engine against `dd7c6a7`, enum constants, AAR layout and manifest, earlier SDK tests on the current SDK (`bash tests/qa37-api.sh`, needs `GH_TOKEN`). |
+| Release validation | [QA-38](../docs/QA-38-RELEASE-VALIDATION.md): stage the adapter-only AAR as a release candidate with NOTICE, licenses, integration guide, SHA256SUMS and provenance; two clean builds identical; checksums, provenance and AAR contents verified; secret scan; clean consumer install; Markdown links and documented Kotlin compiled; publishes nothing (`bash tests/qa38-release.sh`, needs `ANDROID_HOME`) |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 
