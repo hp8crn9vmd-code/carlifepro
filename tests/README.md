@@ -12,6 +12,14 @@
 | Touch accuracy | [QA-20](../docs/QA-20-TOUCH-ACCURACY.md): both touch modes through the engine, SDK aspect-fit mapping against an exact oracle (`bash tests/qa20-touch.sh`). |
 | Multi-touch and keys | [QA-21](../docs/QA-21-MULTI-TOUCH.md): ordering, gesture transitions, interrupted gestures, hard keys (`bash tests/qa21-multitouch.sh`). |
 | OEM events | [QA-22](../docs/QA-22-OEM-EVENTS.md): pause and stop, resume paths, seeded soak, backlog at pause, congestion recovery (`bash tests/qa22-oem-events.sh`). |
+| Session recovery | [QA-23](../docs/QA-23-SESSION-RECOVERY.md): 1,000 seeded reconnect cycles on all routes, terminal results never retried, no stale outputs (`bash tests/qa23-recovery.sh`). |
+| Concurrency | [QA-24](../docs/QA-24-CONCURRENCY.md): 1,000 seeded close races in startup, opening, negotiation, authentication, media and backoff (`bash tests/qa24-concurrency.sh`). |
+| Fault injection | [QA-25](../docs/QA-25-FAULT-INJECTION.md): ten fault classes through a byte-level proxy and the SDK route (`bash tests/qa25-faults.sh`). |
+| Memory leak | [QA-26](../docs/QA-26-MEMORY-LEAK.md): heap after GC over 400 projection cycles and a 36,000-frame session against declared budgets (`bash tests/qa26-memory.sh`). |
+| Resource leak | [QA-27](../docs/QA-27-RESOURCE-LEAK.md): library threads, sockets and file descriptors over 150 sessions on three routes (`bash tests/qa27-resources.sh`). |
+| Latency benchmark | [QA-28](../docs/QA-28-LATENCY.md): connect, handshake, first frame, frame, touch and reconnect on the loopback SDK route, two runs compared (`bash tests/qa28-latency.sh`). |
+| Throughput benchmark | [QA-29](../docs/QA-29-THROUGHPUT.md): in-memory and loopback video and audio bytes/s, frames/s, CPU and RSS against a raw reference socket, two runs compared (`bash tests/qa29-throughput.sh`). |
+| Short stress | [QA-30](../docs/QA-30-SHORT-STRESS.md): three lanes of video, audio and touches for 5 minutes with a seeded fault every 1-3 s; every fault recovers, heap flat, threads and fds back to baseline (`bash tests/qa30-stress.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 
