@@ -15,7 +15,6 @@ mkdir -p "$work/$(dirname "$cache")"
 cp -a --reflink=auto "$cache" "$work/$cache"
 (
  cd "$work"
- python3 tools/dependency_cache.py --offline
  test_jars
  compile_engine
  kotlinc sdk/src -jvm-target 17 -module-name carlifepro_android -cp "sdk/.deps/api35.jar:sdk/build/carlifepro.jar" -d sdk-classes.jar
