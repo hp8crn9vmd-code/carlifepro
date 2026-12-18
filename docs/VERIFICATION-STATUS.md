@@ -8,7 +8,7 @@
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **26/38 software, 0/4 physical; 26/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P04 / QA-28.
+- New roadmap acceptance: **27/38 software, 0/4 physical; 27/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P04 / QA-29.
 
 - 2026-12-17 — [CLP-IMP-01](CLP-IMP-01.md): owner-authorized engine improvements (mid-stream codec reconfiguration fix, allocation-free H.264 scanning, zero-copy stream writes). New pinned baseline `f2c82022477117def2add1a951dc475a4af4bcc7`; new engine JAR and full AAR digests reproduced twice locally (the previous digests reproduced on the same toolchain); adapter AAR unchanged. 153 JVM tests. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582): guards, QA-06 100,000/100,000, 153 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-04 and pinned digests all passed.
 
@@ -28,7 +28,7 @@
 | P01 Protocol and trust | IN_PROGRESS | 4/5 |
 | P02 Transport and discovery | PASS | 4/4 |
 | P03 Media, display and input | PASS | 9/9 |
-| P04 Recovery and performance | IN_PROGRESS | 5/8 |
+| P04 Recovery and performance | IN_PROGRESS | 6/8 |
 | P05 Application integration and release readiness | NOT_RUN | 0/8 |
 | P06 Physical validation and stable qualification | NOT_RUN | 0/4 |
 
@@ -65,8 +65,8 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-25 | P04 | Fault injection | PASS | [10/10 fault classes and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50280838778); [criteria](QA-25-FAULT-INJECTION.md); delay, fragmentation, garbage, malformed messages, stall and listener faults recover; EOF, exhaustion, permission loss and codec failure end cleanly; 0 uncaught exceptions; no defect. |
 | QA-26 | P04 | Memory leak | PASS | [Heap flat in CI and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50283001189); [criteria](QA-26-MEMORY-LEAK.md): 400 projection cycles +32 B/cycle (budget 1 KiB), a 36,000-frame session +26 B per 1,000 frames (budget 2 KiB), threads back to warm-up; series in the log; no defect; desktop JVM heap only. |
 | QA-27 | P04 | Resource leak | PASS | [150 cycles over 3 routes and 5 endings and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50285298716); [criteria](QA-27-RESOURCE-LEAK.md): no library thread alive 2 s after any end; file descriptors and threads back to baseline; no defect; desktop JVM only. |
-| QA-28 | P04 | Latency benchmark | IN_PROGRESS | [Loopback P50/P95/P99 locally](QA-28-LATENCY.md): handshake 0.7/1.2/4.5 ms, first frame 0.2/3.3/4.4 ms, frame 0.3/0.4/0.7 ms, touch 0.1/0.3/0.5 ms, reconnect 253/254/255 ms (250 ms backoff); two runs agree; not physical latency. CI evidence pending. |
-| QA-29 | P04 | Throughput benchmark | IN_PROGRESS | [In-memory and loopback locally](QA-29-THROUGHPUT.md): in-memory video about 7 GB/s, loopback 32 KB frames 65 % and 128 KB frames 86 to 101 % of a raw reference socket, audio about 190 MB/s; every frame arrived; two runs agree. CI evidence pending. |
+| QA-28 | P04 | Latency benchmark | PASS | [Loopback P50/P95/P99 in CI, after every earlier step passed](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50292939518); [criteria](QA-28-LATENCY.md); locally: handshake 0.7/1.2/4.5 ms, first frame 0.2/3.3/4.4 ms, frame 0.3/0.4/0.7 ms, touch 0.1/0.3/0.5 ms, reconnect 253/254/255 ms (250 ms backoff); two runs agree; CI P50 handshake 0.4 ms, frame 0.1 ms, touch 0.1 ms, reconnect 252 ms; no defect; not physical latency. |
+| QA-29 | P04 | Throughput benchmark | IN_PROGRESS | [In-memory and loopback locally](QA-29-THROUGHPUT.md): in-memory video about 7 GB/s, loopback 32 KB frames about 70 % and 128 KB frames about 110 % of the equivalent reference socket; the first CI run failed a bound set against a non-equivalent raw socket (corrected, see the doc), audio about 190 MB/s; every frame arrived; two runs agree. CI evidence pending. |
 | QA-30 | P04 | Short stress | IN_PROGRESS | [5 minutes, 3 lanes locally](QA-30-SHORT-STRESS.md): 334 seeded faults (85 link drops) all recovered, recovery P50 about 300 ms; heap flat at about 7 MB; threads and fds back to baseline. Found [CLP-IMP-08](CLP-IMP-08.md) (the third drop of a session ended it). CI evidence pending. |
 | QA-31 | P05 | Combined SDK | NOT_RUN | — |
 | QA-32 | P05 | Android APK build | NOT_RUN | — |
