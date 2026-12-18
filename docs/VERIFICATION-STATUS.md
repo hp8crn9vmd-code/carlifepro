@@ -48,7 +48,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-14 | P03 | Display matrix | PASS | [216 session negotiations and 6 fallback cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49212817338); simulated negotiation only; native rendering and live rotation not established. |
 | QA-15 | P03 | Video integrity | PASS | [7/7 cases, 840 frames, full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582); found and fixed the mid-stream reconfiguration defect ([CLP-IMP-01](CLP-IMP-01.md)); software decoder and loopback only. |
 | QA-16 | P03 | Frame pacing | PASS | [7/7 cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50150705310); [criteria](QA-16-FRAME-PACING.md); found and fixed unbounded backlog under a slow reader (CLP-IMP-02); loopback only. |
-| QA-17 | P03 | Bitrate control | NOT_RUN | — |
+| QA-17 | P03 | Bitrate control | IN_PROGRESS | [43/43 local cases](QA-17-BITRATE-CONTROL.md); no defect; bandwidth-adaptive bitrate UNAVAILABLE (recorded). CI evidence pending. |
 | QA-18 | P03 | Audio integrity | NOT_RUN | — |
 | QA-19 | P03 | A/V synchronization | NOT_RUN | — |
 | QA-20 | P03 | Touch accuracy | NOT_RUN | — |
