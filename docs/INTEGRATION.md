@@ -46,6 +46,8 @@ val session = ScreenCapture(projection, densityDpi, playback = true)
 
 Use `ProjectionSession(endpoint, listener).start()` instead of `ScreenCapture` when the app owns its encoder. In that case pass the encoder's codec-config buffer to `output.configure(...)` every time the encoder emits one: since this release a changed SPS/PPS is resent in front of the next key frame automatically, so a reconfigured encoder (new size or profile) no longer needs a pause and restart.
 
+On a slow link the session lowers the video bitrate and raises it again later (bandwidth-adaptive bitrate). `ScreenCapture` follows it on its own. An app that owns its encoder reads `output.targetBitrate` and applies it with `MediaCodec.setParameters` and `PARAMETER_KEY_VIDEO_BITRATE`, without restarting the encoder. Set `SessionConfig.adaptiveBitrate = false` to keep the negotiated bitrate.
+
 ## 4. React to events
 
 * `onEvent` reports `CONNECTING → NEGOTIATING → CONNECTED → PLAYING`, `PAUSED`, `RETRYING` and finally `CLOSED` with a `Reason`. Only `LOST` and `TIMEOUT` are retried.

@@ -156,6 +156,9 @@ def check_stage(aar_name):
 def git(*args, **kwargs):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], **kwargs)
 
+# Last pinned baseline whose sdk/src equals the published sdk-additions-34744ac export.
+EXPORT_SOURCES = "5bd048353eaed76e95c11bb082e5a92f2ad03e36"
+
 def check_export(directory):
     d = Path(directory)
     hashes = {
@@ -169,15 +172,26 @@ def check_export(directory):
         require(digest(files[name]) == sha, "historical release digest mismatch")
     checksum = "CarLifePro-34744ac-SHA256SUMS.txt"
     check_checksums(files, files[checksum], set(files) - {checksum})
-    require(files["CarLifePro-adapter-only-34744ac.aar"] == (STAGE / "carlifepro-adapter.aar").read_bytes(),
-            "published adapter differs from rebuilt adapter")
     members = readzip(d / "CarLifePro-SDK-additions-34744ac.zip")
     zip_files = {name: data for name, (data, mode) in members.items()}
+    # CLP-IMP-03 changed sdk/src (adaptive bitrate), so the 34744ac export is historical: its sources must equal the
+    # last baseline before that change, and the rebuilt adapter must equal the published one only while the
+    # repository still carries those sources. Every other exported file must still equal the repository.
+    sources = {name for name in zip_files if name.startswith("sdk/src/")}
+    current = all((ROOT / name).is_file() and (ROOT / name).read_bytes() == zip_files[name] for name in sources)
+    for name in sources:
+        require(git("show", f"{EXPORT_SOURCES}:{name}") == zip_files[name], "export source differs from its baseline: " + name)
+    if current:
+        require(files["CarLifePro-adapter-only-34744ac.aar"] == (STAGE / "carlifepro-adapter.aar").read_bytes(),
+                "published adapter differs from rebuilt adapter")
+    else:
+        print("QA-04 34744ac adapter is historical: sdk/src changed after " + EXPORT_SOURCES[:7] + " (CLP-IMP-03)")
     require("sdk/SHA256SUMS" in zip_files, "export checksum missing")
     check_checksums(zip_files, zip_files["sdk/SHA256SUMS"], set(zip_files) - {"sdk/SHA256SUMS"})
     for name, data in zip_files.items():
         require(name.startswith("sdk/") and not name.endswith((".jar", ".aar", ".apk", ".so")), "unexpected export member")
-        require((ROOT / name).is_file() and (ROOT / name).read_bytes() == data, "export file differs from repository: " + name)
+        if name not in sources:
+            require((ROOT / name).is_file() and (ROOT / name).read_bytes() == data, "export file differs from repository: " + name)
         no_private_material(name, data)
     patch = d / "CarLifePro-SDK-additions-34744ac.patch"
     no_private_material(patch.name, patch.read_bytes())

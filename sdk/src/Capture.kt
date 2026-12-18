@@ -113,10 +113,17 @@ class ScreenCapture(private val projection: MediaProjection, private val density
             val buffer = ByteArray((f.sampleRate / 100) * 4)
             var firstUs = -1L
             var frames = 0L
+            var bitrate = f.bitrate
             while (!ending.get() && out.active) {
                 if (syncFrame.getAndSet(false)) codec.setParameters(Bundle().apply {
                     putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
                 })
+                val target = out.targetBitrate
+                if (target != bitrate) {
+                    // Follow the link without restarting the encoder (bandwidth-adaptive bitrate).
+                    codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, target) })
+                    bitrate = target
+                }
                 val index = codec.dequeueOutputBuffer(info, if (audio == null) 30000L else 5000L)
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     val format = codec.outputFormat

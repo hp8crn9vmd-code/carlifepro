@@ -31,6 +31,7 @@ import carlife.phone.transport.monotonicMs
 import carlife.phone.video.AnnexB
 import carlife.phone.video.IdrBitrateCeiling
 import carlife.phone.video.IdrCeilingCut
+import carlife.phone.video.LinkBitrate
 import carlife.phone.video.IdrSizeGuard
 import carlife.phone.video.IdrThrottle
 import carlife.phone.video.VideoPlan
@@ -120,6 +121,7 @@ class CarLifeSession(
     private val idrThrottle = IdrThrottle()
     private val mobisCeiling = IdrBitrateCeiling(HeadUnitProfile.MOBIS_BITRATE)
     private var idrCut: IdrCeilingCut? = null
+    private val linkBitrate = LinkBitrate()
     private var idrSizeGuard: IdrSizeGuard? = null
     private val stallGuard = WriteStallGuard(config.writeStallMs.coerceAtLeast(1))
 
@@ -141,6 +143,7 @@ class CarLifeSession(
         log.info("session: start on ${transport.kind.label} (${transport.label}), waiting for HU_PROTOCOL_VERSION")
         transport.start(::dispatch, ::onWritten) { reason -> closeInternal(reason, byHeadUnit = true) }
         every(KEEPALIVE_POLL_MS, KEEPALIVE_POLL_MS) { keepalive() }
+        every(LINK_BITRATE_POLL_MS, LINK_BITRATE_POLL_MS) { linkBitrateTick() }
         if (config.writeStallMs > 0) every(1000L, WriteStallGuard.POLL_MS) { checkWriteStall() }
         every(1000L, 1000L) { silenceCheck() }
     }
@@ -589,6 +592,25 @@ class CarLifeSession(
         return VideoConfig(w, h, answered, encoderFps, bitrate, ceiling, profile.maxVideoPacket, rw, rh, rf)
     }
 
+    /** Under videoLock: the bitrate negotiated for the current size, capped by the head unit ceilings. */
+    private fun negotiatedBitrate(): Int = minOf(VideoPlan.baiduBitrate(width), currentCeiling() ?: Int.MAX_VALUE)
+
+    private fun announceLinkBitrate(bps: Int) {
+        log.info("video: link bitrate ${bps / 1000} kbit/s (drain ${(transport.drainBytesPerSec * 8 / 1000).toLong()} kbit/s)")
+        tell("onLinkBitrate") { listener.onLinkBitrate(bps) }
+    }
+
+    /** Lowers the link bitrate further while the queue stays backed up, raises it again once the link has been calm. */
+    private fun linkBitrateTick() {
+        if (!config.adaptiveBitrate || linkBitrate.target == null) return
+        val up = synchronized(videoLock) {
+            if (!videoStarted || paused) null else linkBitrate.onTick(
+                clock(), negotiatedBitrate(), transport.linkBusy, transport.drainBytesPerSec, transport.oldestVideoAgeMs,
+            )
+        }
+        up?.let { announceLinkBitrate(it) }
+    }
+
     private fun currentCeiling(): Int? = when {
         profile.mobisCcnc -> mobisCeiling.current
         else -> listOfNotNull(profile.maxBitrate, idrCut?.ceiling).minOrNull()
@@ -680,6 +702,7 @@ class CarLifeSession(
         val now = clock()
         var requestIdr = false
         var ceiling: Pair<Int, String>? = null
+        var linkChange: Int? = null
         val sent = synchronized(videoLock) {
             run {
                 if (!videoStarted || paused || waitingForContentKey()) {
@@ -717,6 +740,11 @@ class CarLifeSession(
                     overflows++
                     csdPending = true
                     requestIdr = idrThrottle.tryRequest(now)
+                    if (config.adaptiveBitrate) {
+                        linkChange = linkBitrate.onCongestion(
+                            now, transport.drainBytesPerSec, negotiatedBitrate(), transport.videoWriteAgeMs,
+                        )
+                    }
                     return@run false
                 }
                 var payload = frame
@@ -736,6 +764,7 @@ class CarLifeSession(
         }
         if (requestIdr) tell("onKeyFrameRequest") { listener.onKeyFrameRequest() }
         ceiling?.let { (bps, why) -> tell("onBitrateCeiling") { listener.onBitrateCeiling(bps, why) } }
+        linkChange?.let { announceLinkBitrate(it) }
         return sent
     }
 
@@ -1129,6 +1158,7 @@ class CarLifeSession(
 
         private const val NEVER = Long.MIN_VALUE / 4
         private const val KEEPALIVE_POLL_MS = 50L
+        private const val LINK_BITRATE_POLL_MS = 250L
         private const val PAUSE_KEEPALIVE_MS = 2_000L
         private const val PAUSE_KEEPALIVE_WIFI_MS = 900L
         private const val PAUSE_HEARTBEAT_MS = 100L

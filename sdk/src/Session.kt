@@ -67,6 +67,14 @@ class Output internal constructor(
     private val sendAudio: (ByteArray, Long) -> Boolean
 ) {
     val active get() = owner.active && owner.output === this
+
+    /**
+     * Bitrate the encoder should run at now, in bit/s. Starts at [Format.bitrate] and follows the link while this
+     * output stays valid (bandwidth-adaptive bitrate). Apply a change without restarting the encoder, for example with
+     * `MediaCodec.setParameters` and `PARAMETER_KEY_VIDEO_BITRATE`.
+     */
+    @Volatile var targetBitrate: Int = format.bitrate
+        internal set
     fun configure(annexB: ByteArray): Boolean {
         require(annexB.isNotEmpty())
         if (!active) return false

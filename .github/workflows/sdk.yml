@@ -136,6 +136,9 @@ jobs:
       - name: QA-16 frame pacing (steady rates, slow and stopped head unit)
         run: bash tests/qa16-pacing.sh
 
+      - name: QA-17 bitrate control (negotiation, ceilings, delivered bitrate, constrained link)
+        run: bash tests/qa17-bitrate.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

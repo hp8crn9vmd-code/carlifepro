@@ -68,6 +68,9 @@ interface Transport {
     /** How long the oldest queued (or in-progress) video frame has waited, zero when none. */
     val oldestVideoAgeMs: Long get() = 0L
 
+    /** Share of the last measurement window the link spent writing (0..1; 0 = not measured). Near 1 = saturated. */
+    val linkBusy: Double get() = 0.0
+
     /** Times the inbound stream lost its framing and regained it. */
     val framingLost: Int get() = 0
     val framingRecovered: Int get() = 0
@@ -97,6 +100,10 @@ class DrainMeter(private val windowMs: Long = 1000L) {
     @Volatile var bytesPerSec = 0.0
         private set
 
+    /** Share of the last window spent in writes (0..1), 0 until a window completes. */
+    @Volatile var busyFraction = 0.0
+        private set
+
     private var winStartMs = NEVER
     private var winVideoBytes = 0L
     private var winBusyNs = 0L
@@ -107,6 +114,7 @@ class DrainMeter(private val windowMs: Long = 1000L) {
         if (video) winVideoBytes += bytes
         winBusyNs += durationNs
         if (nowMs - winStartMs < windowMs) return
+        busyFraction = (winBusyNs / ((nowMs - winStartMs) * 1e6)).coerceIn(0.0, 1.0)
         if (winVideoBytes > 0 && winBusyNs >= MIN_BUSY_NS) {
             val sample = winVideoBytes * 1e9 / winBusyNs
             val old = bytesPerSec

@@ -13,6 +13,7 @@
 - 2026-12-17 — [CLP-IMP-01](CLP-IMP-01.md): owner-authorized engine improvements (mid-stream codec reconfiguration fix, allocation-free H.264 scanning, zero-copy stream writes). New pinned baseline `f2c82022477117def2add1a951dc475a4af4bcc7`; new engine JAR and full AAR digests reproduced twice locally (the previous digests reproduced on the same toolchain); adapter AAR unchanged. 153 JVM tests. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582): guards, QA-06 100,000/100,000, 153 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-04 and pinned digests all passed.
 
 - 2026-12-17: [CLP-IMP-02](CLP-IMP-02.md) bounds the video backlog under a slow head unit. QA-16 found it (2.5 s → 1.06 s). New pinned baseline `5bd048353eaed76e95c11bb082e5a92f2ad03e36`, 156 JVM tests, adapter AAR unchanged. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50150705310): guards, QA-06, 156 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-16 7/7, QA-04 and pinned digests passed.
+- 2026-12-18: [CLP-IMP-03](CLP-IMP-03.md) adds bandwidth-adaptive bitrate at the owner's request (QA-17 part E). New pinned baseline `b001fe9fbb5179f00ba64978423bffe7bfcc4eff`, 163 JVM tests, new engine JAR, full AAR and adapter AAR digests (built twice, identical). [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50241154138): guards, QA-06, 163 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-16 7/7, QA-17 44/44, QA-04 (34744ac export checked against its source baseline) and pinned digests passed; the next run failed QA-17 E on timing, and the test was lengthened (see QA-17).
 
 ## Phase dashboard
 
@@ -48,7 +49,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-14 | P03 | Display matrix | PASS | [216 session negotiations and 6 fallback cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49212817338); simulated negotiation only; native rendering and live rotation not established. |
 | QA-15 | P03 | Video integrity | PASS | [7/7 cases, 840 frames, full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582); found and fixed the mid-stream reconfiguration defect ([CLP-IMP-01](CLP-IMP-01.md)); software decoder and loopback only. |
 | QA-16 | P03 | Frame pacing | PASS | [7/7 cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50150705310); [criteria](QA-16-FRAME-PACING.md); found and fixed unbounded backlog under a slow reader (CLP-IMP-02); loopback only. |
-| QA-17 | P03 | Bitrate control | NOT_RUN | — |
+| QA-17 | P03 | Bitrate control | IN_PROGRESS | [44/44 local cases](QA-17-BITRATE-CONTROL.md); passed in CI once, then part E failed on timing (slow link too short); test lengthened, CI evidence pending. |
 | QA-18 | P03 | Audio integrity | NOT_RUN | — |
 | QA-19 | P03 | A/V synchronization | NOT_RUN | — |
 | QA-20 | P03 | Touch accuracy | NOT_RUN | — |

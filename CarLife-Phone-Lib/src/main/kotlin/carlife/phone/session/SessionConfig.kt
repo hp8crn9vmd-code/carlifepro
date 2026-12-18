@@ -44,6 +44,8 @@ data class SessionConfig(
     val writeStallMs: Long = WriteStallGuard.SUSPEND_AFTER_MS,
     /** Answer for REQUEST_MD_THEME_STATE when the listener does not know better (0 = day). */
     val themeMode: Int = 0,
+    /** Lower the encoder bitrate to what a slow link carries ([SessionListener.onLinkBitrate]) instead of dropping frames. */
+    val adaptiveBitrate: Boolean = true,
 )
 
 /** Which head units get MODULE_STATUS PHONE + TELE_STATE_CHANGE_* for the phone's calls. */

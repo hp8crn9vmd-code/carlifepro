@@ -63,6 +63,13 @@ interface SessionListener {
     fun onBitrateCeiling(bitrate: Int, reason: String) {}
 
     /**
+     * Bandwidth-adaptive bitrate ([SessionConfig.adaptiveBitrate]): the link carries about [bitrate] bit/s. Apply it to
+     * the running encoder without a restart (Android: `MediaCodec.setParameters` with `PARAMETER_KEY_VIDEO_BITRATE`).
+     * It never exceeds the negotiated bitrate; when it equals [VideoConfig.bitrate] again the link limit has ended.
+     */
+    fun onLinkBitrate(bitrate: Int) {}
+
+    /**
      * One video write has been blocked for [SessionConfig.writeStallMs] (true): the head unit stopped reading, suspend
      * the encoder. False: writes move again; resume, a key frame request follows.
      */

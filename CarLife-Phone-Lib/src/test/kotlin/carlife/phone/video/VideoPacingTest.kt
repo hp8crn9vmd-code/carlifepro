@@ -96,10 +96,13 @@ class VideoPacingTest {
         var now = 0L
         repeat(32) { now += 33; m.onWrite(now, true, 33_000, 33_000_000L) } // 1 MB/s, one full window
         assertEquals(1_000_000.0, m.bytesPerSec, 50_000.0)
+        assertEquals(1.0, m.busyFraction, 0.05)
         repeat(31) { now += 33; m.onWrite(now, true, 3_300, 33_000_000L) } // 100 KB/s: no averaging with 1 MB/s
         assertEquals(100_000.0, m.bytesPerSec, 10_000.0)
         repeat(31) { now += 33; m.onWrite(now, true, 33_000, 33_000_000L) } // back to 1 MB/s: halfway
         assertEquals(550_000.0, m.bytesPerSec, 50_000.0)
+        repeat(31) { now += 33; m.onWrite(now, true, 3_300, 3_300_000L) } // writes take a tenth of the time
+        assertEquals(0.1, m.busyFraction, 0.02)
     }
 
     @Test
@@ -111,6 +114,97 @@ class VideoPacingTest {
         // the byte and frame limits still apply
         assertTrue(VideoQueueLimit.overflow(31, 1_000, fast, 0))
         assertTrue(VideoQueueLimit.overflow(5, 540_000, 0.0, 0))
+    }
+
+    @Test
+    fun linkBitrateFollowsTheDrainDownAndStepsBackUp() {
+        val b = LinkBitrate()
+        val full = 2_560_000
+        // 160 KB/s drain: 0.8 x 1.28 Mbit/s
+        assertEquals(1_280_000, b.onCongestion(0, 160_000.0, full))
+        assertNull(b.onCongestion(500, 50_000.0, full)) // once per second
+        assertEquals(640_000, b.onCongestion(1_000, 50_000.0, full)) // at most halving per step
+        assertEquals(640_000, b.target)
+        assertNull(b.onTick(3_999, full)) // 3 s after the last congestion
+        assertNull(b.onTick(4_000, full, linkBusy = 0.9)) // a saturated link is not probed
+        // capacity measured at the last cut: 400 kbit/s; quick steps stop at 0.8 of it, then wait 10 s
+        assertNull(b.onTick(4_000, full, linkBusy = 0.3))
+        assertNull(b.onTick(10_999, full))
+        assertEquals(800_000, b.onTick(11_000, full))
+        assertNull(b.onTick(13_999, full))
+        assertEquals(1_000_000, b.onTick(14_000, full))
+        var now = 14_000L
+        var last = 0
+        while (b.target != null) { now += 3_000; last = b.onTick(now, full) ?: last }
+        assertEquals(full, last) // ends exactly at the negotiated bitrate
+        assertNull(b.onTick(now + 3_000, full))
+    }
+
+    @Test
+    fun linkBitrateStepsQuicklyUpToTheMeasuredCapacity() {
+        val b = LinkBitrate()
+        val full = 2_560_000
+        // 150 KB/s = 1.2 Mbit/s capacity: cut to the halving floor 1.28 Mbit/s; known capacity 0.96 Mbit/s
+        assertEquals(1_280_000, b.onCongestion(0, 150_000.0, full))
+        assertNull(b.onTick(3_000, full)) // already above the known capacity: hold
+        assertEquals(1_600_000, b.onTick(10_000, full))
+        // a faster link (500 KB/s) measured at the next cut: quick steps up to 0.8 x 4 Mbit/s
+        val c = LinkBitrate()
+        assertEquals(2_400_000, c.onCongestion(0, 375_000.0, 3_840_000)) // 0.8 x 3 Mbit/s
+        assertNull(c.onTick(3_000, 3_840_000)) // 3.0 Mbit/s would exceed 0.8 x 3 Mbit/s
+        assertEquals(3_000_000, c.onTick(10_000, 3_840_000))
+        assertEquals(3_750_000, c.onTick(13_000, 3_840_000))
+        assertEquals(3_840_000, c.onTick(16_000, 3_840_000))
+        assertNull(c.target)
+    }
+
+    @Test
+    fun linkBitrateIgnoresStallsSmallDipsAndKeepsAFloor() {
+        val b = LinkBitrate()
+        assertNull(b.onCongestion(0, 10_000.0, 2_560_000, writeAgeMs = LinkBitrate.STALL_MS))
+        assertNull(b.target)
+        assertNull(b.onCongestion(0, 2_560_000 / 8 / 0.8 * 0.97, 2_560_000)) // less than 5 % lower: no change
+        var now = 0L
+        repeat(10) { now += 1_000; b.onCongestion(now, 1_000.0, 2_560_000) }
+        assertEquals(LinkBitrate.MIN_BPS, b.target)
+        // unmeasured drain: 0.7 of the current rate
+        val c = LinkBitrate()
+        assertEquals(1_792_000, c.onCongestion(0, 0.0, 2_560_000))
+        c.reset()
+        assertNull(c.target)
+    }
+
+    @Test
+    fun linkBitrateHoldsAtTheLastCutWhenTheDrainWasNotMeasured() {
+        val b = LinkBitrate()
+        val full = 2_560_000
+        // a meter window that caught a pause (13 B/s) is no link rate: 0.7 of the current rate instead
+        assertEquals(1_792_000, b.onCongestion(0, 13.0, full))
+        assertEquals(1_254_400, b.onCongestion(1_000, 0.0, full))
+        // the second cut relieved the link: no probe above it within 10 s of the last congestion
+        assertNull(b.onTick(4_000, full))
+        assertNull(b.onTick(10_999, full))
+        assertEquals(1_568_000, b.onTick(11_000, full))
+    }
+
+    @Test
+    fun linkBitrateSettlesUnderTheDrainWhileTheQueueStaysBackedUp() {
+        val b = LinkBitrate()
+        val full = 2_560_000
+        assertEquals(1_280_000, b.onCongestion(0, 160_000.0, full)) // limited to halving
+        // the queue keeps a frame waiting at the 0.15 Mbit/s drain: three checks in a row, at least 1 s after the cut
+        assertNull(b.onTick(750, full, drainBytesPerSec = 150_000.0, backlogMs = 200))
+        assertNull(b.onTick(1_000, full, drainBytesPerSec = 150_000.0, backlogMs = 200))
+        assertEquals(960_000, b.onTick(1_250, full, drainBytesPerSec = 150_000.0, backlogMs = 200))
+        // a short backlog (one key frame) resets the count, and a backed-up queue never raises the rate
+        assertNull(b.onTick(5_000, full, drainBytesPerSec = 150_000.0, backlogMs = 200))
+        assertNull(b.onTick(5_250, full, drainBytesPerSec = 150_000.0, backlogMs = 0))
+        assertNull(b.onTick(5_500, full, drainBytesPerSec = 150_000.0, backlogMs = 200))
+        assertNull(b.onTick(5_750, full, drainBytesPerSec = 150_000.0, backlogMs = 200))
+        assertEquals(960_000, b.target)
+        // already under 0.8 of the drain: a backlog does not cut further
+        repeat(4) { assertNull(b.onTick(6_000L + it * 250, full, drainBytesPerSec = 200_000.0, backlogMs = 200)) }
+        assertEquals(960_000, b.target)
     }
 
     // ---------------- Mobis CCNC: bitrate by key frame size ----------------

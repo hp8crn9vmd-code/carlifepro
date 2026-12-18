@@ -157,6 +157,7 @@ class RecordingListener : SessionListener {
     override fun onKeyFrameRequest() { events += "key frame" }
     override fun onFrameRateChange(fps: Int) { events += "fps $fps" }
     override fun onBitrateCeiling(bitrate: Int, reason: String) { ceilings += bitrate; events += "ceiling $bitrate" }
+    override fun onLinkBitrate(bitrate: Int) { events += "link $bitrate" }
     override fun onVideoStall(stalled: Boolean) { events += "stall $stalled" }
     override fun onTouch(event: TouchEvent) { touches += event }
     override fun onHardKey(code: Int) { events += "key $code" }
