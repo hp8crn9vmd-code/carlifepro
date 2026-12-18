@@ -122,6 +122,7 @@ class CarLifeSession(
     private val mobisCeiling = IdrBitrateCeiling(HeadUnitProfile.MOBIS_BITRATE)
     private var idrCut: IdrCeilingCut? = null
     private val linkBitrate = LinkBitrate()
+    private val audioLock = Any()
     private var idrSizeGuard: IdrSizeGuard? = null
     private val stallGuard = WriteStallGuard(config.writeStallMs.coerceAtLeast(1))
 
@@ -817,8 +818,9 @@ class CarLifeSession(
         sendAudio(stream, stream.initType, Msgs.audioInit(sampleRate, channels, bitsPerSample))
 
     /**
-     * PCM of an initialized stream. Large buffers are split. Returns false when the audio was dropped (queue full,
-     * waiting for the content key, closed): audio must never hold back the video.
+     * PCM of an initialized stream. Large buffers are split. A buffer is queued whole or not at all: returns false when
+     * it was dropped (queue full, waiting for the content key, closed), and then no part of it reaches the head unit,
+     * so the caller can retry it or skip it without a duplicate or a gap. Audio must never hold back the video.
      */
     fun audioData(stream: AudioStream, pcm: ByteArray): Boolean {
         if (pcm.isEmpty()) return true
@@ -826,15 +828,22 @@ class CarLifeSession(
             if (stream == AudioStream.MEDIA) MAX_MEDIA_PACKET else MAX_VOICE_PACKET,
             profile.maxVideoPacket ?: Int.MAX_VALUE,
         )
-        val max = ((if (crypto.active) ContentCrypto.maxPlaintextFor(limit) else limit) / 4 * 4).coerceAtLeast(4)
-        if (pcm.size <= max) return sendAudio(stream, stream.dataType, pcm)
-        var off = 0
-        while (off < pcm.size) {
-            val end = minOf(off + max, pcm.size)
-            if (!sendAudio(stream, stream.dataType, pcm.copyOfRange(off, end))) return false
-            off = end
+        synchronized(audioLock) {
+            val max = ((if (crypto.active) ContentCrypto.maxPlaintextFor(limit) else limit) / 4 * 4).coerceAtLeast(4)
+            val pieces = (pcm.size + max - 1) / max
+            if (!audioAllowed(stream, stream.dataType, pieces)) return false
+            if (pieces == 1) {
+                emitAudio(stream, stream.dataType, pcm)
+                return true
+            }
+            var off = 0
+            while (off < pcm.size) {
+                val end = minOf(off + max, pcm.size)
+                emitAudio(stream, stream.dataType, pcm.copyOfRange(off, end))
+                off = end
+            }
+            return true
         }
-        return true
     }
 
     /** MEDIA_STOP / TTS_STOP / VR_STOP: the stream ended. */
@@ -855,16 +864,26 @@ class CarLifeSession(
         return transport.dropQueued(Channel.MEDIA) { it.size >= 12 && Wire.u32(it, 8) == MsgType.MEDIA_DATA }
     }
 
-    private fun sendAudio(stream: AudioStream, type: Int, payload: ByteArray): Boolean {
+    private fun sendAudio(stream: AudioStream, type: Int, payload: ByteArray): Boolean = synchronized(audioLock) {
+        if (!audioAllowed(stream, type, if (payload.isEmpty()) 0 else 1)) return false
+        emitAudio(stream, type, payload)
+        true
+    }
+
+    /** Whether [pieces] non-empty messages of [type] may be queued now: all of them, or none. */
+    private fun audioAllowed(stream: AudioStream, type: Int, pieces: Int): Boolean {
         if (closed.get() || !matchSent) return false
-        if (payload.isNotEmpty() && transport.queueSize(stream.channel) > MAX_AUDIO_QUEUE) return false
+        // The queue only shrinks meanwhile (writes), and audioLock keeps other audio out: the check holds for all pieces.
+        if (pieces > 0 && transport.queueSize(stream.channel) + pieces - 1 > MAX_AUDIO_QUEUE) return false
+        return !(type == stream.dataType && waitingForContentKey())
+    }
+
+    private fun emitAudio(stream: AudioStream, type: Int, payload: ByteArray) {
         val data = type == stream.dataType
-        if (data && waitingForContentKey()) return false
         // Baidu: DATA carries wall-clock milliseconds, INIT and STOP carry 0.
         val time = if (data) (wallClock() and 0xFFFFFFFFL).toInt() else 0
         val encrypt = type == MsgType.MEDIA_DATA || type == MsgType.TTS_DATA
         send(stream.channel, crypto.stream(type, time, payload, encrypt))
-        return true
     }
 
     // ---------------- phone state ----------------

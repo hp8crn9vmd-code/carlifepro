@@ -37,6 +37,7 @@ class FakeTransport(override val kind: TransportKind = TransportKind.USB_AOA) : 
     @Volatile var wholeWrites = false
         private set
     @Volatile var queuedVideo = 0
+    @Volatile var queuedAudio = 0
     @Volatile var writeAgeMs = 0L
     private val rx = AtomicLong()
 
@@ -65,7 +66,7 @@ class FakeTransport(override val kind: TransportKind = TransportKind.USB_AOA) : 
     }
 
     override val rxBytes: Long get() = rx.get()
-    override fun queueSize(channel: Int): Int = 0
+    override fun queueSize(channel: Int): Int = if (channel == Channel.VIDEO) 0 else queuedAudio
     override val queuedVideoBytes: Long get() = 0L
     override val queuedVideoFrames: Int get() = queuedVideo
     override val videoWriteAgeMs: Long get() = writeAgeMs
