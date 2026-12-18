@@ -426,6 +426,30 @@ class CarLifeSessionTest {
     // ---------------- audio ----------------
 
     @Test
+    fun aFingerStillDownIsCancelledOnPauseAndClose() {
+        fun raw(action: Int, x: Int, y: Int, px: Int = 0, py: Int = 0) =
+            PbWriter().int32(1, action).int32(2, x).int32(3, y).int32(4, px).int32(5, py).toByteArray()
+        val (s, t, l) = session()
+        connect(t)
+        t.receive(Channel.TOUCH, Wire.cmdInner(MsgType.TOUCH_ACTION, raw(TouchEvent.ACTION_DOWN, 10, 20)))
+        t.receive(Channel.TOUCH, Wire.cmdInner(MsgType.TOUCH_ACTION, raw(TouchEvent.ACTION_POINTER_DOWN or (1 shl 8), 10, 20, 30, 40)))
+        t.cmd(MsgType.VIDEO_ENCODER_PAUSE)
+        l.await("video pause")
+        assertEquals(TouchEvent(TouchEvent.ACTION_CANCEL_OR_CLICK, 10, 20, 30, 40), l.touches.last())
+        assertEquals(3, l.touches.size)
+        // nothing down: no CANCEL on close; a gesture click is a whole tap
+        t.receive(Channel.TOUCH, Wire.cmdInner(MsgType.TOUCH_SINGLE_CLICK, PbWriter().int32(1, 5).int32(2, 6).toByteArray()))
+        // a finger down at close: CANCEL before onClosed
+        t.receive(Channel.TOUCH, Wire.cmdInner(MsgType.TOUCH_ACTION, raw(TouchEvent.ACTION_DOWN, 7, 8)))
+        t.receive(Channel.TOUCH, Wire.cmdInner(MsgType.TOUCH_ACTION, raw(TouchEvent.ACTION_UP, 7, 8)))
+        assertEquals(6, l.touches.size)
+        t.receive(Channel.TOUCH, Wire.cmdInner(MsgType.TOUCH_ACTION, raw(TouchEvent.ACTION_DOWN, 1, 2)))
+        s.close()
+        assertEquals(TouchEvent(TouchEvent.ACTION_CANCEL_OR_CLICK, 1, 2), l.touches.last())
+        assertEquals(8, l.touches.size)
+    }
+
+    @Test
     fun aSplitAudioBufferIsQueuedWholeOrNotAtAll() {
         val (s, t, _) = session()
         connect(t)

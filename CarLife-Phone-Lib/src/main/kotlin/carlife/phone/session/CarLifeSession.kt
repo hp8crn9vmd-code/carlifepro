@@ -123,6 +123,9 @@ class CarLifeSession(
     private var idrCut: IdrCeilingCut? = null
     private val linkBitrate = LinkBitrate()
     private val audioLock = Any()
+    private val touchLock = Any()
+    private var fingersDown = 0
+    private var lastTouch: TouchEvent? = null
     private var idrSizeGuard: IdrSizeGuard? = null
     private val stallGuard = WriteStallGuard(config.writeStallMs.coerceAtLeast(1))
 
@@ -182,6 +185,7 @@ class CarLifeSession(
         }
         transport.close()
         crypto.reset()
+        cancelTouch()
         tell("onClosed") { listener.onClosed(reason, byHeadUnit) }
     }
 
@@ -543,7 +547,36 @@ class CarLifeSession(
             return
         }
         val t = TouchEvent.parse(m.type, m.body) ?: return
+        synchronized(touchLock) { trackTouch(t) }
         tell("onTouch") { listener.onTouch(t) }
+    }
+
+    /** Fingers the listener has seen go down and not up (0..2), and the last touch while any was down. */
+    private fun trackTouch(t: TouchEvent) {
+        when (t.masked) {
+            TouchEvent.ACTION_DOWN -> fingersDown = 1
+            TouchEvent.ACTION_POINTER_DOWN -> fingersDown = minOf(2, maxOf(fingersDown, 1) + 1)
+            TouchEvent.ACTION_POINTER_UP -> fingersDown = if (fingersDown > 1) 1 else fingersDown
+            TouchEvent.ACTION_UP -> fingersDown = 0
+            TouchEvent.ACTION_CANCEL_OR_CLICK -> if (!t.gesture) fingersDown = 0 // a gesture click is a whole tap
+        }
+        lastTouch = if (fingersDown > 0) t else null
+    }
+
+    /**
+     * The head unit stopped showing the phone (VIDEO_ENCODER_PAUSE) or the session ended while a finger was down: the
+     * UP will never come, so the listener gets a raw CANCEL at the last position. Without it an app that injects the
+     * touches keeps a pressed view or a half-done gesture (QA-21).
+     */
+    private fun cancelTouch() {
+        val cancel = synchronized(touchLock) {
+            val last = lastTouch
+            fingersDown = 0
+            lastTouch = null
+            last?.let { TouchEvent(TouchEvent.ACTION_CANCEL_OR_CLICK, it.x, it.y, it.px, it.py) }
+        } ?: return
+        log.info("touch: CANCEL for a finger still down")
+        tell("onTouch") { listener.onTouch(cancel) }
     }
 
     // ---------------- video control ----------------
@@ -643,6 +676,7 @@ class CarLifeSession(
             if (profile.pauseHeartbeat) lastVideoTx = NEVER
         }
         log.info("video: PAUSE")
+        cancelTouch()
         tell("onVideoPause") { listener.onVideoPause() }
         if (profile.pauseHeartbeat) keepalive()
     }
