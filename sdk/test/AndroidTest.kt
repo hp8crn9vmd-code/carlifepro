@@ -6,6 +6,7 @@ import android.media.MediaFormat
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
 import android.media.MediaCrypto
+import android.media.MediaCodecInfo
 import android.view.Surface
 import java.nio.ByteBuffer
 import java.util.concurrent.LinkedBlockingQueue
@@ -72,9 +73,15 @@ class EncoderState {
         }
     }
     var step = 0
+    /** Like an encoder that refuses any requested profile; [formats] records each configure call. */
+    var refuseProfile = false
+    val formats = mutableListOf<MediaFormat>()
     @Implementation fun configure(format: MediaFormat, surface: Surface?, crypto: MediaCrypto?, flags: Int) {
         check(flags == MediaCodec.CONFIGURE_FLAG_ENCODE)
+        formats += format
+        if (refuseProfile && format.containsKey(MediaFormat.KEY_PROFILE)) throw IllegalStateException("configure failed")
     }
+    @Implementation fun reset() {}
     @Implementation fun createInputSurface() = Surface()
     @Implementation fun start() {}
     @Implementation fun dequeueOutputBuffer(info: MediaCodec.BufferInfo, timeoutUs: Long): Int {
@@ -188,5 +195,34 @@ class AndroidTest {
         assertEquals(720, format.getInteger(MediaFormat.KEY_HEIGHT))
         assertEquals(25, format.getInteger(MediaFormat.KEY_FRAME_RATE))
         assertEquals(3200000, format.getInteger(MediaFormat.KEY_BIT_RATE))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline, format.getInteger(MediaFormat.KEY_PROFILE))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel4, format.getInteger(MediaFormat.KEY_LEVEL))
+    }
+
+    @Test fun avcLevelFitsTheNegotiatedFormat() {
+        fun level(w: Int, h: Int, fps: Int, bitrate: Int) = avcLevel(Format(w, h, fps, bitrate, Avc.BASELINE, Audio.NONE, 0))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel3, level(800, 480, 25, 2_000_000))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel31, level(1280, 720, 30, 2_560_000))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel32, level(1280, 720, 60, 8_000_000))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel4, level(1920, 1080, 30, 8_000_000))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel42, level(1920, 1080, 60, 12_000_000))
+        assertEquals(MediaCodecInfo.CodecProfileLevel.AVCLevel52, level(4096, 2304, 60, 40_000_000))
+    }
+
+    @Test @Config(shadows = [EncoderState::class])
+    fun encoderThatRefusesTheProfileFallsBackToItsDefaults() {
+        val f = Format(1280, 720, 30, 2_560_000, Avc.BASELINE, Audio.NONE, 0)
+        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        val shadow = Shadow.extract<EncoderState>(codec)
+        configureEncoder(codec, f)
+        assertEquals(1, shadow.formats.size)
+        shadow.refuseProfile = true
+        configureEncoder(codec, f)
+        assertEquals(3, shadow.formats.size)
+        val fallback = shadow.formats.last()
+        assertFalse(fallback.containsKey(MediaFormat.KEY_PROFILE))
+        assertFalse(fallback.containsKey(MediaFormat.KEY_LEVEL))
+        assertEquals(2_560_000, fallback.getInteger(MediaFormat.KEY_BIT_RATE))
+        assertEquals(30, fallback.getInteger(MediaFormat.KEY_FRAME_RATE))
     }
 }

@@ -49,7 +49,7 @@ for name in sorted(extra):
     if not wrapper(name):
         sys.exit(f"Unexpected path outside the layout: {name}")
 
-# The baseline includes CLP-QA06-01 and the CLP-IMP-01 to 08 engine and SDK changes (docs/CLP-IMP-0*.md); no other delta is allowed.
+# The baseline includes CLP-QA06-01 and the CLP-IMP-01 to 09 engine and SDK changes (docs/CLP-IMP-0*.md); no other delta is allowed.
 manifest = []
 for name, entry in old.items():
     if tip.get(name) != entry or staged.get(name) != entry:
