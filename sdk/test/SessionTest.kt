@@ -68,6 +68,41 @@ class SessionTest {
         assertFalse(d.toString().contains("sensitive text"))
     }
 
+    @Test fun aLinkThatPlayedEarnsAFreshRetryBudget() {
+        // QA-30: with a total budget, the third drop of a long drive ended a session that had recovered twice.
+        val format = Format(1280, 720, 30, 2000000, Avc.BASELINE, Audio.PCM16_LE, 48000)
+        var calls = 0
+        val session = ProjectionSession(Endpoint(Mode.WIRELESS) { run ->
+            if (++calls > 5) return@Endpoint Reason.DISCONNECTED
+            run.publish(Output(format, run, {}, { _, _, _ -> true }, { _, _ -> true }))
+            Reason.LOST
+        }, empty, 1).start()
+        assertTrue(session.awaitClosed(3000))
+        assertEquals(6, session.state.attempt)
+        assertEquals(Reason.DISCONNECTED, session.state.reason)
+        val retries = session.diagnostics().events.filter { it.phase == Phase.RETRYING }
+        assertEquals(5, retries.size)
+        // every retry after a played link starts again at the first backoff step (250 ms)
+        assertTrue(session.state.elapsedMs < 5 * 250 + 600)
+    }
+
+    @Test fun failuresInARowStillEndTheSession() {
+        val format = Format(1280, 720, 30, 2000000, Avc.BASELINE, Audio.PCM16_LE, 48000)
+        var calls = 0
+        val session = ProjectionSession(Endpoint(Mode.WIRELESS) { run ->
+            if (++calls == 1) run.publish(Output(format, run, {}, { _, _, _ -> true }, { _, _ -> true }))
+            Reason.LOST
+        }, empty, 1).start()
+        assertTrue(session.awaitClosed(3000))
+        // played then lost: one outage starts with a budget of 1; the retry is lost without playing: the end
+        assertEquals(2, session.state.attempt)
+        assertEquals(Reason.LOST, session.state.reason)
+        val unplayed = ProjectionSession(Endpoint(Mode.WIRELESS) { Reason.TIMEOUT }, empty, 0).start()
+        assertTrue(unplayed.awaitClosed(1000))
+        assertEquals(1, unplayed.state.attempt)
+        assertEquals(Reason.TIMEOUT, unplayed.state.reason)
+    }
+
     @Test fun cancellationInterruptsBackoff() {
         val retry = CountDownLatch(1)
         val session = ProjectionSession(Endpoint(Mode.USB_ONLY) { Reason.LOST }, object : Listener {

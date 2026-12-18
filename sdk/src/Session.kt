@@ -123,6 +123,8 @@ internal class Attempt(val counts: Counters, private val listener: Listener,
         private set
     @Volatile var lost = false
         private set
+    @Volatile var played = false
+        private set
     val active get() = !closed.get()
 
     fun failLink() { lost = true; close() }
@@ -140,6 +142,7 @@ internal class Attempt(val counts: Counters, private val listener: Listener,
     fun pause() { output = null; phase(Phase.PAUSED) }
     fun publish(value: Output) {
         output = value
+        if (active) played = true
         phase(Phase.PLAYING)
         signal { onStream(value) }
     }
@@ -187,10 +190,14 @@ class ProjectionSession(
         thread(name = "carlifepro-sdk", isDaemon = true) {
             var result = Reason.ERROR
             try {
-                for (index in 0..retries) {
+                // Failed attempts in a row. An attempt that played earns a fresh budget and backoff: the retry
+                // limit bounds one outage, not the number of outages over a long drive.
+                var index = 0
+                while (true) {
                     if (cancelled.count == 0L) break
-                    attempt = index + 1
-                    val run = Attempt(counts, listener) { record(it, expected = index + 1) }
+                    val number = attempt + 1
+                    attempt = number
+                    val run = Attempt(counts, listener) { record(it, expected = number) }
                     current = run
                     result = try {
                         if (cancelled.count == 0L) break
@@ -205,10 +212,12 @@ class ProjectionSession(
                     catch (_: Exception) { Reason.ERROR }
                     finally { run.close(); run.awaitCleanup(); current = null }
                     if (run.lost && result == Reason.CANCELLED) result = Reason.LOST
+                    if (run.played) index = 0
                     if (index == retries || cancelled.count == 0L ||
                         (result != Reason.LOST && result != Reason.TIMEOUT)) break
                     record(Phase.RETRYING, result)
                     if (cancelled.await(minOf(8000L, 250L shl index), TimeUnit.MILLISECONDS)) break
+                    index++
                 }
             } finally {
                 try { record(Phase.CLOSED, if (cancelled.count == 0L) cancellation else result) }
