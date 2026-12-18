@@ -22,6 +22,10 @@ The session lowers the video bitrate when the link cannot carry the negotiated r
 * QA-17 part E: on a link at half the stream rate the first change came after 600 ms. Every frame was accepted at 30 fps in the last 3 s of the slow link, with 1–3 ms latency. Without adaptation (part D), about 65 frames were refused. The negotiated bitrate returned 15.3 s after the link recovered.
 * New baseline `b001fe9fbb5179f00ba64978423bffe7bfcc4eff`. The engine JAR, full AAR and adapter AAR were built twice with identical digests. The adapter AAR digest changed because the SDK sources changed.
 
+## Historical SDK export
+
+The `sdk-additions-34744ac` release holds the SDK sources and adapter AAR from before this change. QA-04 still checks its digests, checksums, patch and file modes. Its `sdk/src` files are now compared with baseline `5bd0483` (the last one carrying them), not the working tree. Its adapter is compared with the rebuilt adapter only while the repository still carries those sources. Every other exported file must still equal the repository.
+
 ## Limitations
 
 The loopback rig shows that the drain meter can read far above the link rate while the kernel socket buffers fill, and near zero for a window that caught a pause. The halving bound and the 250 kbit/s plausibility floor keep the cuts sane. The settle rule only sees the engine's own queue, not the socket buffers. MediaCodec rate control and how fast it reacts to `PARAMETER_KEY_VIDEO_BITRATE` differ by device. QA-17 models the encoder with a ladder of libx264 encodes that switch at key frames.
