@@ -154,6 +154,9 @@ jobs:
       - name: QA-22 OEM events (pause, stop, resume paths, soak, backlog, congestion recovery)
         run: bash tests/qa22-oem-events.sh
 
+      - name: QA-23 session recovery (1,000 reconnect cycles, terminal results, stale outputs)
+        run: bash tests/qa23-recovery.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

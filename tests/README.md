@@ -12,6 +12,7 @@
 | Touch accuracy | [QA-20](../docs/QA-20-TOUCH-ACCURACY.md): both touch modes through the engine, SDK aspect-fit mapping against an exact oracle (`bash tests/qa20-touch.sh`). |
 | Multi-touch and keys | [QA-21](../docs/QA-21-MULTI-TOUCH.md): ordering, gesture transitions, interrupted gestures, hard keys (`bash tests/qa21-multitouch.sh`). |
 | OEM events | [QA-22](../docs/QA-22-OEM-EVENTS.md): pause and stop, resume paths, seeded soak, backlog at pause, congestion recovery (`bash tests/qa22-oem-events.sh`). |
+| Session recovery | [QA-23](../docs/QA-23-SESSION-RECOVERY.md): 1,000 seeded reconnect cycles on all routes, terminal results never retried, no stale outputs (`bash tests/qa23-recovery.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 
