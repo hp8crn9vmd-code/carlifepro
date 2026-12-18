@@ -12,7 +12,7 @@ Five parts, all in `tests/QA17Bitrate.kt`. The criteria are fixed in the test.
 
 ## Result
 
-CI: [run 50241154138](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50241154138) passed all five parts with the full regression. The next run ([50242090467](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50242090467)) failed E: with a 6 s slow link, the second cut came late on the CI runner, and the last 3 s still held congestion (20.9 fps, 27 refused). Adaptation takes two cuts, each followed at the next key frame. So the slow link now lasts 10 s, and a separate criterion bounds the time to the last change (≤ 6 s; measured 2.2 s locally and 4.1 s on CI). That leaves at least one GOP before the 3 s window that must be smooth.
+CI: [run 50241154138](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50241154138) passed all five parts with the full regression. The next run ([50242090467](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50242090467)) failed E: with a 6 s slow link, the second cut came late on the CI runner, and the last 3 s still held congestion (20.9 fps, 27 refused). Adaptation takes two cuts, each followed at the next key frame. So the slow link now lasts 10 s, and a separate criterion bounds the time to the last change (≤ 6 s; measured 2.2 s locally and 2.2–4.1 s on CI). [Final run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50244612927): all five parts and the full regression passed. That leaves at least one GOP before the 3 s window that must be smooth.
 
 Local:
 
