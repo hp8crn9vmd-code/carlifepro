@@ -52,7 +52,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-16 | P03 | Frame pacing | PASS | [7/7 cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50150705310); [criteria](QA-16-FRAME-PACING.md); found and fixed unbounded backlog under a slow reader (CLP-IMP-02); loopback only. |
 | QA-17 | P03 | Bitrate control | PASS | [44/44 cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50244612927); [criteria](QA-17-BITRATE-CONTROL.md); no defect; bandwidth-adaptive bitrate added as CLP-IMP-03 and verified in part E; loopback and libx264 only. |
 | QA-18 | P03 | Audio integrity | PASS | [16/16 cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50246978835); [criteria](QA-18-AUDIO-INTEGRITY.md); found and fixed partial delivery of refused audio buffers (CLP-IMP-04); PCM only on the wire (AAC N/A); loopback only. |
-| QA-19 | P03 | A/V synchronization | NOT_RUN | — |
+| QA-19 | P03 | A/V synchronization | IN_PROGRESS | [5/5 local parts](QA-19-AV-SYNC.md); skew ≤ 10 ms steady, slow link, pause/resume, reconnect; wireless slow link: audio up to 1.7 s late (recorded exception, owner chose no change). CI evidence pending. |
 | QA-20 | P03 | Touch accuracy | NOT_RUN | — |
 | QA-21 | P03 | Multi-touch | NOT_RUN | — |
 | QA-22 | P03 | OEM events | NOT_RUN | — |
