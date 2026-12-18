@@ -26,7 +26,7 @@ From API 34 the app asks with `MediaProjectionConfig.createConfigForDefaultDispl
 * API 35 sent 1 key frame (SPS, PPS and IDR) and then nothing, because the screen did not change and a virtual display renders only on a change. The test app now redraws a counter every 33 ms while it captures. This was a test defect.
 * API 29 sent no frame: the capture session ended with `ERROR`. The next run's media log showed `[OMX.google.h264.encoder] configureCodec returning error -38`: the OMX encoder of Android 10 refuses a profile set without a level. This was a library defect, fixed by [CLP-IMP-09](CLP-IMP-09.md).
 
-Result with CLP-IMP-09: CI evidence pending.
+**With CLP-IMP-09: PASS** in [CI run 50324595161](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50324595161). API 29 (dialog buttons CANCEL and START NOW): denied, no link and no frame; granted, 31 encoded frames with NAL types 1, 5, 7 and 8 and the service in the foreground; force stop closed the link with no reconnect. API 35 (buttons Cancel and Start): the same, with 30 frames.
 
 ## Limitations
 

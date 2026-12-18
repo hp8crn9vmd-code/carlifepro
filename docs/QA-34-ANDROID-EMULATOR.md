@@ -29,4 +29,4 @@ This exercises the SDK on ART: dex, Android sockets and threads, the activity li
 
 ## Result
 
-CI evidence pending. There was no local run, because this environment has no KVM.
+**PASS** in [CI run 50324595161](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50324595161) on API 29 (default image) and API 35 (google_apis), x86_64. On both: launch 30 frames; 10 of 10 touch lines reached `onTouch`; reconnect after link loss, background, foreground, rotation and rotation back each 30 frames; force stop closed the link; logcat had 4 PLAYING and 2 CLOSED events and 0 crash or ANR lines. There was no local run, because this environment has no KVM.
