@@ -8,7 +8,7 @@
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **21/38 software, 0/4 physical; 21/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P04 / QA-23.
+- New roadmap acceptance: **22/38 software, 0/4 physical; 22/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P04 / QA-24.
 
 - 2026-12-17 — [CLP-IMP-01](CLP-IMP-01.md): owner-authorized engine improvements (mid-stream codec reconfiguration fix, allocation-free H.264 scanning, zero-copy stream writes). New pinned baseline `f2c82022477117def2add1a951dc475a4af4bcc7`; new engine JAR and full AAR digests reproduced twice locally (the previous digests reproduced on the same toolchain); adapter AAR unchanged. 153 JVM tests. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582): guards, QA-06 100,000/100,000, 153 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-04 and pinned digests all passed.
 
@@ -27,7 +27,7 @@
 | P01 Protocol and trust | IN_PROGRESS | 4/5 |
 | P02 Transport and discovery | PASS | 4/4 |
 | P03 Media, display and input | PASS | 9/9 |
-| P04 Recovery and performance | IN_PROGRESS | 0/8 |
+| P04 Recovery and performance | IN_PROGRESS | 1/8 |
 | P05 Application integration and release readiness | NOT_RUN | 0/8 |
 | P06 Physical validation and stable qualification | NOT_RUN | 0/4 |
 
@@ -59,8 +59,8 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-20 | P03 | Touch accuracy | PASS | [1,280 touches and 10,240 fits (16,368 coordinates) equal an exact oracle](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50253807565); [criteria](QA-20-TOUCH-ACCURACY.md); found and fixed one-pixel rounding in Touch.fit (CLP-IMP-05); no physical touchscreen. |
 | QA-21 | P03 | Multi-touch | PASS | [3,000 ordered events, 9 gestures, 3 interruptions, 49 key codes](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50253807565); [criteria](QA-21-MULTI-TOUCH.md); found and fixed stuck pointers after a pause, disconnect or close mid-gesture (CLP-IMP-06); app view modelled. |
 | QA-22 | P03 | OEM events | PASS | [5/5 parts, 16 checks, and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50259524747); [criteria](QA-22-OEM-EVENTS.md); found and fixed stale queued video after pause/start/reset and a frozen picture after a refused key frame (CLP-IMP-07); reverse camera and OEM priority stay vehicle-only (QA-40); loopback and a decoder model only. |
-| QA-23 | P04 | Session recovery | IN_PROGRESS | [1,000/1,000 reconnect cycles on 4 routes locally](QA-23-SESSION-RECOVERY.md): 614 recovered with the right reason, 386 terminal never retried, no stale output, every transport closed; no defect. CI evidence pending. |
-| QA-24 | P04 | Concurrency | NOT_RUN | — |
+| QA-23 | P04 | Session recovery | PASS | [1,000/1,000 reconnect cycles on 4 routes and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50261490180); [criteria](QA-23-SESSION-RECOVERY.md); 614 recovered with the right reason, 386 terminal never retried, no stale output, every transport closed; no defect; scripted transports. |
+| QA-24 | P04 | Concurrency | IN_PROGRESS | [1,000/1,000 close races locally](QA-24-CONCURRENCY.md) in startup, opening, negotiation, authentication, media and backoff: one CLOSED event, every link released once, 0 uncaught exceptions; no defect. CI evidence pending. |
 | QA-25 | P04 | Fault injection | NOT_RUN | — |
 | QA-26 | P04 | Memory leak | NOT_RUN | — |
 | QA-27 | P04 | Resource leak | NOT_RUN | — |
