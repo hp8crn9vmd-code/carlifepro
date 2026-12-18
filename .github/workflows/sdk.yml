@@ -151,6 +151,9 @@ jobs:
       - name: QA-21 multi-touch and keys (ordering, gestures, interrupted gestures, key codes)
         run: bash tests/qa21-multitouch.sh
 
+      - name: QA-22 OEM events (pause, stop, resume paths, soak, backlog, congestion recovery)
+        run: bash tests/qa22-oem-events.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}
