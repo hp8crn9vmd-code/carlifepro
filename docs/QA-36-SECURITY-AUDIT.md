@@ -46,6 +46,13 @@ Random values come from `SecureRandom` only. These are weaknesses of the protoco
 
 It then queries [OSV](https://osv.dev) for every component. It fails on an advisory for a runtime component, and prints advisories for build and test tools for review (they do not ship).
 
+**CI result ([run 50315172013](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50315172013)):** no advisory for the runtime component. Two test-only tools from the Robolectric lock have advisories:
+
+* `org.bouncycastle:bcprov-jdk18on:1.78.1`: GHSA-574f-3g2m-x479, GHSA-9pwp-9qqc-pr26, GHSA-c3fc-8qff-9hwx, GHSA-p93r-85wp-75v3 and GHSA-qp49-qgx5-5m26;
+* `com.google.guava:guava:33.3.1-jre`: GHSA-xxph-c9ww-hj94.
+
+They run only inside the Robolectric tests and are not in any AAR. Upgrading them means a new Robolectric lock, which is a change to the pinned SDK tree, left for review.
+
 ## 4. Input limits and trust boundary
 
 Covered by earlier evidence, not repeated here:

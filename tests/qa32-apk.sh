@@ -91,4 +91,4 @@ for sdk in $sdks; do
 done
 ./project check
 git diff --exit-code HEAD
-echo "QA-32 PASS: full and adapter-only SDK each build into debug, release and minified release APKs with no R8 warning; manifests merged as declared; only kotlin-stdlib as a runtime dependency"
+echo "QA-32 PASS ($sdks): debug, release and minified release APKs with no R8 warning; manifests merged as declared; runtime dependencies as expected"
