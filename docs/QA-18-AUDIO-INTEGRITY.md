@@ -10,7 +10,11 @@ The CarLife audio channels (MEDIA, TTS, VR) carry 16-bit PCM only. The engine ne
 | D. Back-pressure | The head unit stops reading. 400 MEDIA buffers, small ones and 250 KiB ones (3 messages each), then it reads again | The head unit receives exactly the concatenation of the buffers the session accepted: no part of a refused buffer |
 | E. Pause and resume | MEDIA 44.1 kHz: INIT, half the PCM, MEDIA_PAUSE, MEDIA_RESUME_PLAY, the other half, STOP | Message order as sent; PAUSE and RESUME_PLAY empty with timestamp 0; exact PCM |
 
-## Result (local)
+## Result
+
+CI: [run 50246978835](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50246978835) passed all five parts with the full regression (part D: 175 of 400 buffers accepted, bytes received equal to bytes accepted).
+
+Local:
 
 All 16 cases passed in two consecutive runs after the fix:
 - A: 10/10, from 2 to 16 DATA messages per stream.
