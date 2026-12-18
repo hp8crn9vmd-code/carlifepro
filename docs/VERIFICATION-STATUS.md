@@ -8,7 +8,7 @@
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **36/38 software, 0/4 physical; 36/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. P04 complete. Next independent gate: P05 / QA-38.
+- New roadmap acceptance: **37/38 software, 0/4 physical; 37/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. P04 complete. P05 complete. Next independent gate: P06 (physical validation).
 
 - 2026-12-17 — [CLP-IMP-01](CLP-IMP-01.md): owner-authorized engine improvements (mid-stream codec reconfiguration fix, allocation-free H.264 scanning, zero-copy stream writes). New pinned baseline `f2c82022477117def2add1a951dc475a4af4bcc7`; new engine JAR and full AAR digests reproduced twice locally (the previous digests reproduced on the same toolchain); adapter AAR unchanged. 153 JVM tests. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582): guards, QA-06 100,000/100,000, 153 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-04 and pinned digests all passed.
 
@@ -30,7 +30,7 @@
 | P02 Transport and discovery | PASS | 4/4 |
 | P03 Media, display and input | PASS | 9/9 |
 | P04 Recovery and performance | PASS | 8/8 |
-| P05 Application integration and release readiness | IN_PROGRESS | 7/8 |
+| P05 Application integration and release readiness | PASS | 8/8 |
 | P06 Physical validation and stable qualification | NOT_RUN | 0/4 |
 
 ## Task register
@@ -76,7 +76,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-35 | P05 | Permissions | PASS | [CI, API 29 and 35](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50324595161): consent denied captures nothing and opens no link; consent granted captures 30+ real encoder frames (SPS, PPS, IDR, P) through a foreground service; stopping the app ends capture with no reconnect; USB permission and revocation by Robolectric; no global touch injection; [criteria](QA-35-PERMISSIONS.md). Found [CLP-IMP-09](CLP-IMP-09.md) (the Android 10 encoder refused a profile without a level). |
 | QA-36 | P05 | Security audit | PASS | [CI](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50315172013): one credential (embedded RSA key, fingerprint only) blocks engine publication as before; adapter AAR clean; no forbidden API; SBOM 43 components; OSV: no advisory on the runtime component, advisories on 2 test-only tools (bcprov 1.78.1, guava 33.3.1 in the Robolectric lock) listed for review; [criteria](QA-36-SECURITY-AUDIT.md). |
 | QA-37 | P05 | API compatibility | PASS | [CI](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50315172013): SDK public API additive only against release 34744ac; 4 documented, source-compatible engine signature removals; enums, AAR layout and manifest unchanged; earlier SessionTest suites pass; [criteria](QA-37-API-COMPATIBILITY.md). |
-| QA-38 | P05 | Release validation | IN_PROGRESS | [Staged adapter-only candidate](QA-38-RELEASE-VALIDATION.md): two clean builds identical; SHA256SUMS, provenance and AAR contents verified; no secret; NOTICE and licenses; clean consumer install; 61 Markdown files' links and 4 documented Kotlin snippets valid; nothing published. Passed locally; CI evidence pending. |
+| QA-38 | P05 | Release validation | PASS | [CI](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50332198244): two clean builds identical; staged adapter-only candidate (9 files) with SHA256SUMS and provenance (43 dependency digests) verified; 36 SDK classes, no permission; no secret; NOTICE and licenses; clean consumer install with an empty Gradle home; links in 62 Markdown files and 4 documented Kotlin snippets valid; nothing published; [criteria](QA-38-RELEASE-VALIDATION.md). |
 | QA-39 | P06 | Physical connections | NOT_RUN | — |
 | QA-40 | P06 | Vehicle display and OEM priority | NOT_RUN | — |
 | QA-41 | P06 | Vehicle audio and performance | NOT_RUN | — |

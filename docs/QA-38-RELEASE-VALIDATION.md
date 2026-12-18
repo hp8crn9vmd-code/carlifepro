@@ -34,4 +34,4 @@ Only the adapter-only AAR can be published. The engine JAR and the full AAR embe
 
 Locally: **PASS**. Two builds were identical. 9 files were staged, with 30 dependency digests in the provenance and 36 classes in the AAR. There were 0 secret findings. The consumer APK held all 36 classes. Links in 61 Markdown files resolved and all 4 snippets compiled. The local consumer build reused a warm Gradle cache because Maven Central rate-limits this environment. CI uses an empty one.
 
-CI evidence pending.
+**PASS in CI** ([run 50332198244](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50332198244), candidate `8b2375b`): two clean builds identical; 9 files staged; 43 dependency digests in the provenance verified; 36 classes, all `carlife.phone.sdk`; no permission; 0 secret findings; license files present; the consumer built from an empty Gradle home holds all 36 classes; links in 62 Markdown files resolve and the 4 snippets compile. Nothing was published.
