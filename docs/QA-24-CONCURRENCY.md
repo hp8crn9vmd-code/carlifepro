@@ -14,7 +14,7 @@
 Criteria for every race:
 
 * The session ends CANCELLED within 3 s, with exactly one CLOSED event and nothing after it.
-* Every link the route opened is released exactly once.
+* Every socket the route opened is closed, and every transport made from one is released exactly once.
 * No uncaught exception on any thread, and no listener error.
 * Media calls after the close return false instead of throwing, the media threads stop, and no output is still active.
 
@@ -30,6 +30,10 @@ Criteria for every race:
 * 0 uncaught exceptions.
 
 No defect was found.
+
+## Test correction after the first CI run
+
+The first CI run failed 1 of 1,000 races (an OPENING race). The test counted a link as opened as soon as its socket connected. But when the close landed just after the connect, getting the socket's streams failed. The transport was never made, while the socket itself had already been closed by the attempt's cleanup. The test now counts only links that became a transport. It also requires every socket the route opened to be closed, so a socket released early is still checked. The library was not changed.
 
 ## Limitations
 

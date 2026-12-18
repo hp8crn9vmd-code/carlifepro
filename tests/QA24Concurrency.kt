@@ -26,8 +26,8 @@ import kotlin.random.Random
  *  - AUTH: the head unit has greeted and its authentication result is on the way;
  *  - MEDIA: while playing, with two threads pushing video and audio through the Output;
  *  - BACKOFF: the first attempt was lost and the session waits before retrying.
- * Criteria: the session ends CANCELLED within 3 s with exactly one CLOSED event and nothing after it; every link
- * the route opened is released exactly once; no uncaught exception on any thread; no listener error; media calls
+ * Criteria: the session ends CANCELLED within 3 s with exactly one CLOSED event and nothing after it; every socket
+ * the route opened is closed and every transport made from one is released exactly once; no uncaught exception on any thread; no listener error; media calls
  * after the close return false instead of throwing.
  */
 
@@ -81,6 +81,7 @@ private fun cycle(seed: Int, stage: Stage, closers: Int): String? {
     val releases = ConcurrentHashMap<Int, AtomicInteger>()
     val events = CopyOnWriteArrayList<Event>()
     val outputs = CopyOnWriteArrayList<Output>()
+    val phoneSockets = CopyOnWriteArrayList<Socket>()
     val connecting = CountDownLatch(1)
     val greeted = CountDownLatch(1)
     val firstLost = CountDownLatch(1)
@@ -107,13 +108,18 @@ private fun cycle(seed: Int, stage: Stage, closers: Int): String? {
             connecting.countDown()
             if (stage == Stage.OPENING) Thread.sleep(random.nextLong(0, 20))
             val socket = Socket()
+            phoneSockets += socket
             run.own { socket.close() } // as Routes.debug does: a close while connecting aborts the connect
             socket.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), hu.server.localPort), 2_000)
             val count = AtomicInteger()
-            releases[id] = count
-            linksOpened.incrementAndGet()
+            // A close during the connect can leave the socket closed when connect returns: getting its streams then
+            // throws, and the socket was released by the attempt (run.own above). Count only links that became a
+            // transport.
             StreamTransport(socket.getInputStream(), socket.getOutputStream(), TransportKind.TCP_STREAM,
-                closeAction = { count.incrementAndGet(); socket.close() })
+                closeAction = { count.incrementAndGet(); socket.close() }).also {
+                releases[id] = count
+                linksOpened.incrementAndGet()
+            }
         }
         val session = ProjectionSession(endpoint, object : Listener {
             override fun onEvent(event: Event) {
@@ -177,6 +183,7 @@ private fun cycle(seed: Int, stage: Stage, closers: Int): String? {
         if (events.last().reason != Reason.CANCELLED) return "ended ${events.last().reason}"
         val bad = releases.filterValues { it.get() != 1 }
         if (bad.isNotEmpty()) return "links released ${bad.mapValues { it.value.get() }} times"
+        if (phoneSockets.any { !it.isClosed }) return "a socket the route opened is still open"
         if (session.diagnostics().callbackErrors != 0L) return "listener errors"
         if (outputs.any { it.active || it.video(IDR, 0, true) || it.audio(ByteArray(4), 0) }) return "output alive after close"
         if (events.any { it.phase == Phase.RETRYING }) retriesSeen.incrementAndGet()
