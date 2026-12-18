@@ -1,13 +1,14 @@
 package demo.consumer
 
 import android.app.Activity
-import android.app.Service
 import android.content.Intent
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionConfig
+import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
-import android.os.IBinder
 import android.util.Log
 import carlife.phone.protocol.DeviceInfo
 import carlife.phone.sdk.*
@@ -18,6 +19,7 @@ class MainActivity : Activity() {
     private var discovery: AutoDiscovery? = null
     private var session: ProjectionSession? = null
     private var testMode = false
+    private var capturePort = 0
     val routes by lazy { Routes(SessionConfig(DeviceInfo(brand = "demo", model = "consumer"))) }
 
     val listener = object : Listener {
@@ -42,6 +44,15 @@ class MainActivity : Activity() {
         }).start(wireless = true)
         // A debug route the emulator test drives through adb reverse (QA-34).
         intent.getIntExtra("debugPort", 0).takeIf { it > 0 }?.let { testMode = true; connect(routes.debug(Mode.USB_DEBUGGING, it)) }
+        // QA-35: real screen capture after the user's consent, sent to a head unit on the debug route.
+        capturePort = intent.getIntExtra("capturePort", 0)
+        if (capturePort > 0 && savedInstanceState == null) {
+            val manager = getSystemService(MediaProjectionManager::class.java)
+            val ask = if (Build.VERSION.SDK_INT >= 34) manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+                else manager.createScreenCaptureIntent()
+            Log.i(TAG, "consent requested")
+            startActivityForResult(ask, CONSENT)
+        }
         Log.i(TAG, "ready")
     }
 
@@ -72,6 +83,16 @@ class MainActivity : Activity() {
     fun capture(projection: MediaProjection, endpoint: Endpoint) =
         ScreenCapture(projection, resources.displayMetrics.densityDpi, playback = false).start(endpoint, listener)
 
+    @Deprecated("platform API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != CONSENT) return
+        if (resultCode != RESULT_OK || data == null) { Log.i(TAG, "consent denied: nothing captured"); return }
+        Log.i(TAG, "consent granted")
+        startForegroundService(Intent(this, ProjectionService::class.java)
+            .putExtra("port", capturePort).putExtra("code", resultCode).putExtra("data", data))
+    }
+
     override fun onDestroy() {
         session?.close()
         session?.diagnostics()?.let { Log.i(TAG, "diagnostics $it") }
@@ -79,9 +100,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    companion object { const val TAG = "QA32" }
-}
-
-class ProjectionService : Service() {
-    override fun onBind(intent: Intent?): IBinder? = null
+    companion object { const val TAG = "QA32"; const val CONSENT = 35 }
 }

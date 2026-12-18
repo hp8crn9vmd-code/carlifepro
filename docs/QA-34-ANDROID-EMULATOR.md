@@ -23,7 +23,7 @@ This exercises the SDK on ART: dex, Android sockets and threads, the activity li
 
 ## Not covered here
 
-* **MediaProjection consent** needs a person to accept the system dialog (API 34 and later ask on every session). `ScreenCapture` is compiled into the app but not started; QA-35 records the consent path.
+* **MediaProjection consent:** run in the same job right after these steps, as [QA-35](QA-35-PERMISSIONS.md).
 * **USB accessory** needs a head unit on USB, which the emulator does not have (virtual hardware unavailable: blocked here, QA-39 on a phone).
 * **Native wireless:** the same, for Wi-Fi Direct and a hotspot.
 

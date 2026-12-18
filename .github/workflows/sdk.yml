@@ -303,7 +303,7 @@ jobs:
           python3 tools/dependency_cache.py
           python3 tools/dependency_cache.py --offline
 
-      - name: QA-34 Android emulator (API ${{ matrix.api }})
+      - name: QA-34 Android emulator and QA-35 permissions (API ${{ matrix.api }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
