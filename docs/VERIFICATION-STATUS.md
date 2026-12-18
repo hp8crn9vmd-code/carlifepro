@@ -63,7 +63,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-24 | P04 | Concurrency | PASS | [1,000/1,000 close races and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50280838778); [criteria](QA-24-CONCURRENCY.md); startup, opening, negotiation, authentication, media and backoff: one CLOSED event, every socket closed and transport released once, 0 uncaught exceptions; no defect (one test counting error corrected); loopback stream route only. |
 | QA-25 | P04 | Fault injection | PASS | [10/10 fault classes and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50280838778); [criteria](QA-25-FAULT-INJECTION.md); delay, fragmentation, garbage, malformed messages, stall and listener faults recover; EOF, exhaustion, permission loss and codec failure end cleanly; 0 uncaught exceptions; no defect. |
 | QA-26 | P04 | Memory leak | IN_PROGRESS | [Heap flat locally](QA-26-MEMORY-LEAK.md): 400 projection cycles +33 B/cycle (budget 1 KiB), a 36,000-frame session +35 B per 1,000 frames (budget 2 KiB), threads back to warm-up; series in the log; no defect. CI evidence pending. |
-| QA-27 | P04 | Resource leak | NOT_RUN | — |
+| QA-27 | P04 | Resource leak | IN_PROGRESS | [150 cycles over 3 routes and 5 endings locally](QA-27-RESOURCE-LEAK.md): no library thread alive 2 s after any end; file descriptors and threads back to baseline (12, 6); no defect. CI evidence pending. |
 | QA-28 | P04 | Latency benchmark | NOT_RUN | — |
 | QA-29 | P04 | Throughput benchmark | NOT_RUN | — |
 | QA-30 | P04 | Short stress | NOT_RUN | — |

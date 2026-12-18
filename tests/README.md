@@ -16,6 +16,7 @@
 | Concurrency | [QA-24](../docs/QA-24-CONCURRENCY.md): 1,000 seeded close races in startup, opening, negotiation, authentication, media and backoff (`bash tests/qa24-concurrency.sh`). |
 | Fault injection | [QA-25](../docs/QA-25-FAULT-INJECTION.md): ten fault classes through a byte-level proxy and the SDK route (`bash tests/qa25-faults.sh`). |
 | Memory leak | [QA-26](../docs/QA-26-MEMORY-LEAK.md): heap after GC over 400 projection cycles and a 36,000-frame session against declared budgets (`bash tests/qa26-memory.sh`). |
+| Resource leak | [QA-27](../docs/QA-27-RESOURCE-LEAK.md): library threads, sockets and file descriptors over 150 sessions on three routes (`bash tests/qa27-resources.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 

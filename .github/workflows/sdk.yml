@@ -166,6 +166,9 @@ jobs:
       - name: QA-26 memory leak (heap at quiescent points over 400 cycles and a 36,000-frame session)
         run: bash tests/qa26-memory.sh
 
+      - name: QA-27 resource leak (threads, sockets, file descriptors over 3 routes and 5 endings)
+        run: bash tests/qa27-resources.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}
