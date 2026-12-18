@@ -20,6 +20,8 @@
 | Latency benchmark | [QA-28](../docs/QA-28-LATENCY.md): connect, handshake, first frame, frame, touch and reconnect on the loopback SDK route, two runs compared (`bash tests/qa28-latency.sh`). |
 | Throughput benchmark | [QA-29](../docs/QA-29-THROUGHPUT.md): in-memory and loopback video and audio bytes/s, frames/s, CPU and RSS against a raw reference socket, two runs compared (`bash tests/qa29-throughput.sh`). |
 | Short stress | [QA-30](../docs/QA-30-SHORT-STRESS.md): three lanes of video, audio and touches for 5 minutes with a seeded fault every 1-3 s; every fault recovers, heap flat, threads and fds back to baseline (`bash tests/qa30-stress.sh`). |
+| Security audit | [QA-36](../docs/QA-36-SECURITY-AUDIT.md): redacted secret scan of sources and artifacts, adapter AAR free of credentials, forbidden API audit, SBOM and OSV advisories (`bash tests/qa36-security.sh`). |
+| API compatibility | [QA-37](../docs/QA-37-API-COMPATIBILITY.md): public JVM signatures of the SDK against the released AAR and of the engine against `dd7c6a7`, enum constants, AAR layout and manifest, earlier SDK tests on the current SDK (`bash tests/qa37-api.sh`, needs `GH_TOKEN`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 

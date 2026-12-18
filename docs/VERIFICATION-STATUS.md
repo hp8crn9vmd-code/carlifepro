@@ -73,8 +73,8 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-33 | P05 | R8 compatibility | NOT_RUN | — |
 | QA-34 | P05 | Android emulator | NOT_RUN | — |
 | QA-35 | P05 | Permissions | NOT_RUN | — |
-| QA-36 | P05 | Security audit | NOT_RUN | — |
-| QA-37 | P05 | API compatibility | NOT_RUN | — |
+| QA-36 | P05 | Security audit | IN_PROGRESS | [Locally](QA-36-SECURITY-AUDIT.md): one credential found (the embedded RSA private key, fingerprint only), which blocks engine publication as before; the adapter AAR is clean; no forbidden API; protocol-mandated ECB/MD5 reported; SBOM of 43 pinned components. OSV advisories and CI evidence pending. |
+| QA-37 | P05 | API compatibility | IN_PROGRESS | [Locally](QA-37-API-COMPATIBILITY.md): SDK public API additive only against release 34744ac (0 removals, 0 enum changes); engine: 4 documented SessionConfig signature removals from CLP-IMP-03 (source-compatible, engine never published); AAR layout and manifest unchanged; earlier SessionTest suites pass. CI evidence pending. |
 | QA-38 | P05 | Release validation | NOT_RUN | — |
 | QA-39 | P06 | Physical connections | NOT_RUN | — |
 | QA-40 | P06 | Vehicle display and OEM priority | NOT_RUN | — |

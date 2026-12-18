@@ -178,6 +178,14 @@ jobs:
       - name: QA-30 short stress (5 minutes, 3 lanes, mixed media and seeded faults)
         run: bash tests/qa30-stress.sh
 
+      - name: QA-36 security audit (redacted secret scan, API audit, SBOM and OSV advisories)
+        run: bash tests/qa36-security.sh
+
+      - name: QA-37 API compatibility (SDK against the release, engine against dd7c6a7, earlier consumers)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tests/qa37-api.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

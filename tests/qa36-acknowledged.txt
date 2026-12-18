@@ -1,0 +1,3 @@
+# QA-36: credential-like values found by tests/qa36_secrets.py, by the first 12 hex digits of their SHA-256.
+# The value itself is never printed or copied anywhere.
+54979e94c99b embedded RSA private key HuAuth.PRIVATE_KEY (848 chars, source and engine classes): provenance and authorization unresolved (QA-08 BLOCKED); blocks publication of the engine JAR and full AAR; absent from the adapter AAR
