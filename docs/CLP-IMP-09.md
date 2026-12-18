@@ -13,5 +13,5 @@
 ## Verification
 
 * New SDK tests: `avcLevelFitsTheNegotiatedFormat` (levels 3 to 5.2) and `encoderThatRefusesTheProfileFallsBackToItsDefaults` (an encoder that refuses any profile is reset and configured without profile and level, keeping bitrate and frame rate). `negotiatedFormatReachesCodec` now also checks the profile and level. 20 SDK tests in all.
-* QA-35 on the API 29 emulator: before this change the capture session ended with `ERROR` and 0 frames (`[OMX.google.h264.encoder] configureCodec returning error -38` in logcat). The CI result with this change is recorded in [QA-35](QA-35-PERMISSIONS.md).
+* QA-35 on the API 29 emulator: before this change the capture session ended with `ERROR` and 0 frames (`[OMX.google.h264.encoder] configureCodec returning error -38` in logcat). With this change QA-35 passed on API 29 and 35 in [CI run 50324595161](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50324595161), with the full regression.
 * New baseline `0cb12058b11ee283d24d4af422a42b97ed183a27`. The engine JAR is unchanged. The full AAR (`29c64e18…b78d`) and adapter AAR (`2420731d…f338`) were built twice from clean trees with identical digests.
