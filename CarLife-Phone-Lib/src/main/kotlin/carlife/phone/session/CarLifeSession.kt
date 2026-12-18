@@ -114,6 +114,8 @@ class CarLifeSession(
     private var lastVideoTx = NEVER
     private var framesSent = 0L
     private var keyFramesSent = 0L
+    /** Under videoLock: a key frame was refused and no new request could be sent for it (throttled). */
+    private var keyFrameLost = false
     private var framesDropped = 0L
     private var heartbeats = 0L
     private var overflows = 0L
@@ -366,8 +368,13 @@ class CarLifeSession(
             MsgType.VEHICLE_BACKGROUND -> tell("onVehicleForeground") { listener.onVehicleForeground(false) }
             MsgType.VIDEO_ENCODER_PAUSE -> onVideoPause()
             MsgType.VIDEO_ENCODER_RESET -> {
-                log.info("video: RESET, requesting a key frame")
-                requestKeyFrame()
+                val stale = synchronized(videoLock) {
+                    csdPending = true // in the same step as the drop: no P frame may slip in between
+                    keyFrameLost = false
+                    transport.dropQueuedVideo()
+                }
+                log.info("video: RESET, requesting a key frame${staleNote(stale)}")
+                tell("onKeyFrameRequest") { listener.onKeyFrameRequest() }
             }
             MsgType.VIDEO_ENCODER_FRAME_RATE_CHANGE -> onFrameRateChange(m)
             MsgType.MODULE_CONTROL -> onModuleControl(m)
@@ -652,34 +659,45 @@ class CarLifeSession(
 
     private fun onVideoStart() {
         var cfg: VideoConfig? = null
-        synchronized(videoLock) {
+        val stale = synchronized(videoLock) {
             if (width <= 0) cfg = chooseVideo(0, 0, 0) // START without INIT
             paused = false
             videoStarted = true
             csdPending = true
             idrSizeGuard?.reset()
             lastVideoTx = clock()
+            keyFrameLost = false
+            transport.dropQueuedVideo()
         }
         cfg?.let {
             log.info("video: START without INIT, encoding ${it.width}x${it.height} at ${it.fps} fps")
             tell("onVideoConfig") { listener.onVideoConfig(it) }
         }
-        log.info("video: START")
+        log.info("video: START${staleNote(stale)}")
         tell("onVideoStart") { listener.onVideoStart() }
         tell("onKeyFrameRequest") { listener.onKeyFrameRequest() }
     }
 
     private fun onVideoPause() {
-        synchronized(videoLock) {
+        val stale = synchronized(videoLock) {
             paused = true
             // Head units that need heartbeats during a pause get the first one right away.
             if (profile.pauseHeartbeat) lastVideoTx = NEVER
+            transport.dropQueuedVideo()
         }
-        log.info("video: PAUSE")
+        log.info("video: PAUSE${staleNote(stale)}")
         cancelTouch()
         tell("onVideoPause") { listener.onVideoPause() }
         if (profile.pauseHeartbeat) keepalive()
     }
+
+    /**
+     * Video still queued when the head unit pauses, (re)starts or resets its decoder was encoded for the picture it
+     * no longer shows: sent later it would reach the decoder ahead of the next key frame (P frames it cannot decode,
+     * up to [VideoQueueLimit.MAX_BACKLOG_MS] of an old screen) and hold back the new frames behind it (QA-22 D).
+     * Those messages are dropped; the one being written finishes.
+     */
+    private fun staleNote(dropped: Int) = if (dropped > 0) ", dropped $dropped queued video messages" else ""
 
     private fun onFrameRateChange(m: CmdMsg) {
         val requested = PbReader.parse(m.body)?.let { PbReader.int(it, 1) } ?: -1
@@ -699,7 +717,10 @@ class CarLifeSession(
 
     /** The next frame sent must be a key frame preceded by SPS/PPS. */
     private fun requestKeyFrame() {
-        synchronized(videoLock) { csdPending = true }
+        synchronized(videoLock) {
+            csdPending = true
+            keyFrameLost = false
+        }
         tell("onKeyFrameRequest") { listener.onKeyFrameRequest() }
     }
 
@@ -758,12 +779,20 @@ class CarLifeSession(
                             csdPending = true
                             ceiling = keyFrameCeiling(frame.size, now)
                             requestIdr = idrThrottle.tryRequest(now)
+                            keyFrameLost = !requestIdr
                             return@run false
                         }
                     }
                 }
                 if (!keyFrame && csdPending) {
                     framesDropped++ // nothing before the first key frame: the head unit decodes SPS + PPS + IDR first
+                    // The key frame that answered the last request was refused while a new request was throttled: ask
+                    // again once the interval has passed (QA-22 E). Without this the picture stayed frozen until the
+                    // encoder's next periodic key frame, or for good with an encoder that only makes them on request.
+                    if (keyFrameLost && idrThrottle.tryRequest(now)) {
+                        keyFrameLost = false
+                        requestIdr = true
+                    }
                     return@run false
                 }
                 if (VideoQueueLimit.overflow(
@@ -775,6 +804,7 @@ class CarLifeSession(
                     overflows++
                     csdPending = true
                     requestIdr = idrThrottle.tryRequest(now)
+                    if (keyFrame) keyFrameLost = !requestIdr
                     if (config.adaptiveBitrate) {
                         linkChange = linkBitrate.onCongestion(
                             now, transport.drainBytesPerSec, negotiatedBitrate(), transport.videoWriteAgeMs,
@@ -787,6 +817,7 @@ class CarLifeSession(
                     val c = csd
                     if (csdPending && c != null && !AnnexB.startsWithSps(frame)) payload = AnnexB.glue(c, frame)
                     csdPending = false
+                    keyFrameLost = false
                     keyFramesSent++
                     ceiling = keyFrameCeiling(frame.size, now)
                 }

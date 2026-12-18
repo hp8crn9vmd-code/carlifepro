@@ -39,6 +39,8 @@ class FakeTransport(override val kind: TransportKind = TransportKind.USB_AOA) : 
     @Volatile var queuedVideo = 0
     @Volatile var queuedAudio = 0
     @Volatile var writeAgeMs = 0L
+    /** Calls of [dropQueuedVideo]; the fake queues nothing, so there is nothing to drop. */
+    @Volatile var videoDrops = 0
     private val rx = AtomicLong()
 
     override fun start(
@@ -59,6 +61,11 @@ class FakeTransport(override val kind: TransportKind = TransportKind.USB_AOA) : 
 
     override fun setWholeWrites(on: Boolean) {
         wholeWrites = on
+    }
+
+    override fun dropQueuedVideo(): Int {
+        videoDrops++
+        return 0
     }
 
     override fun close() {

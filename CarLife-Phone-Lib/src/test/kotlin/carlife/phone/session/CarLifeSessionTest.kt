@@ -19,6 +19,7 @@ import carlife.phone.protocol.Wire
 import carlife.phone.security.HuAuth
 import carlife.phone.transport.TransportKind
 import carlife.phone.video.AnnexB
+import carlife.phone.video.IdrThrottle
 import carlife.phone.video.LinkBitrate
 import carlife.phone.video.VideoQueueLimit
 import java.security.KeyPairGenerator
@@ -788,6 +789,55 @@ class CarLifeSessionTest {
         repeat(2) { now.addAndGet(LinkBitrate.UP_AFTER_MS) }
         l.await("link 2560000")
         assertEquals(1, l.count("link 2560000"))
+    }
+
+    @Test
+    fun queuedVideoIsDroppedWhenTheHeadUnitPausesStartsOrResets() {
+        val (s, t, l) = session()
+        connect(t)
+        startVideo(s, t)
+        l.await("video start")
+        assertEquals(1, t.videoDrops)
+        assertTrue(s.sendVideoFrame(idr))
+        t.cmd(MsgType.VIDEO_ENCODER_PAUSE)
+        l.await("video pause")
+        assertEquals(2, t.videoDrops)
+        t.cmd(MsgType.GO_TO_FOREGROUND)
+        t.await(what = "second START") { l.count("video start") == 2 }
+        assertEquals(3, t.videoDrops)
+        assertTrue(s.sendVideoFrame(idr))
+        val requests = l.count("key frame")
+        t.cmd(MsgType.VIDEO_ENCODER_RESET)
+        t.await(what = "key frame request") { l.count("key frame") > requests }
+        assertEquals(4, t.videoDrops)
+        assertFalse(s.sendVideoFrame(pFrame)) // after RESET only a key frame (with SPS + PPS) goes first
+        assertTrue(s.sendVideoFrame(idr))
+        assertArrayEquals(sps + pps + idr, videoData(t).last().data)
+    }
+
+    @Test
+    fun aKeyFrameRequestLostWithTheRefusedAnswerIsSentAgain() {
+        val (s, t, l) = session()
+        connect(t)
+        startVideo(s, t)
+        l.await("key frame")
+        assertTrue(s.sendVideoFrame(idr))
+        now.addAndGet(IdrThrottle.MIN_INTERVAL_MS)
+        t.queuedVideo = VideoQueueLimit.MAX_FRAMES + 1
+        assertFalse(s.sendVideoFrame(pFrame)) // overflow: the next key frame is asked for
+        t.await(what = "overflow request") { l.count("key frame") == 2 }
+        now.addAndGet(100)
+        assertFalse(s.sendVideoFrame(idr)) // the answer is refused as well: the queue is still full
+        t.queuedVideo = 0
+        now.addAndGet(100)
+        assertFalse(s.sendVideoFrame(pFrame)) // waiting for a key frame; the request is still recent
+        Thread.sleep(200)
+        assertEquals(2, l.count("key frame"))
+        now.addAndGet(IdrThrottle.MIN_INTERVAL_MS - 200)
+        assertFalse(s.sendVideoFrame(pFrame)) // still waiting, the interval has passed: ask again
+        t.await(what = "second request") { l.count("key frame") == 3 }
+        assertTrue(s.sendVideoFrame(idr))
+        assertTrue(s.sendVideoFrame(pFrame))
     }
 
     @Test
