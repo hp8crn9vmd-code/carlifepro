@@ -19,7 +19,7 @@ The session lowers the video bitrate when the link cannot carry the negotiated r
 ## Verification
 
 * 163/163 JVM tests: 156 existing plus 5 for `LinkBitrate` (down, quick steps up to capacity, stalls and floor, unmeasured drain hold, settle) and 2 for the session (overflow lowers and calm raises; adaptive off).
-* QA-17 part E: on a link at half the stream rate the first change came after 600 ms. Every frame was accepted at 30 fps in the last 3 s of the slow link, with 1–3 ms latency. Without adaptation (part D), about 65 frames were refused. The negotiated bitrate returned 15.3 s after the link recovered.
+* QA-17 part E: on a link at half the stream rate the first change came after 600 ms, and the last after 2.2 s. Every frame was accepted at 30 fps in the last 3 s of the slow link, with 0–3 ms latency. Without adaptation (part D), about 65 frames were refused. The negotiated bitrate returned 12.3 s after the link recovered.
 * New baseline `b001fe9fbb5179f00ba64978423bffe7bfcc4eff`. The engine JAR, full AAR and adapter AAR were built twice with identical digests. The adapter AAR digest changed because the SDK sources changed.
 
 ## Historical SDK export

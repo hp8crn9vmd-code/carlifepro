@@ -33,6 +33,10 @@ private object Criteria {
     const val BACKLOG_MAX_MS = 1_500.0    // same bound as QA-16
     const val RECOVERY_MS = 1_600.0
     const val ADAPT_REACTION_MS = 1_500.0 // slow link -> first lower link bitrate
+    // slow link -> last change while it stays slow. Two cuts a second apart, each followed at the next key frame
+    // (GOP 1 s) and seen as congestion only once 500 ms have queued: about 3-4 s. The slow link lasts 9 s, so the
+    // last 3 s start at least 1 s (one GOP) after the latest allowed settle.
+    const val ADAPT_SETTLE_MS = 5_000.0
     // Once adapted, every frame is accepted and none waits longer than the engine's own queue bound (500 ms).
     const val ADAPT_STEADY_LATENCY_MS = 500.0
     // Link back to full speed -> negotiated bitrate again. Above the rate of the last cut the session
@@ -424,9 +428,9 @@ private fun partE(dir: File, work: File): Int {
         val linkRate = negotiated / 8L / 2
         var slowStart = 0L
         var slowEnd = 0L
-        val (sends, refused, refusedAt) = link.produce(ladder, 900) { i ->
+        val (sends, refused, refusedAt) = link.produce(ladder, 1_050) { i ->
             if (i == 90) { link.hu.rate = linkRate; slowStart = now() }
-            if (i == 270) { link.hu.rate = 0; slowEnd = now() }
+            if (i == 360) { link.hu.rate = 0; slowEnd = now() }
         }
         waitFor("all accepted frames") { link.hu.snapshot().first.size >= sends.size }
         val (arrivals, _) = link.hu.snapshot()
@@ -442,15 +446,19 @@ private fun partE(dir: File, work: File): Int {
         val steadyFps = (steady.size - 1) / ((sends[steady.last()] - sends[steady.first()]) / 1e9)
         val steadyLatency = steady.maxOf { (arrivals[it].first - sends[it]) / 1e6 }
         val lowest = links.minOf { it.second }
-        val inSlow = links.filter { it.first in slowStart..slowEnd }.map { it.second }
+        val inSlowAt = links.filter { it.first in slowStart..slowEnd }
+        val inSlow = inSlowAt.map { it.second }
+        // The last change during the slow link: from then on the encoder needs at most one GOP (1 s) to follow.
+        val settleMs = inSlowAt.lastOrNull()?.let { (it.first - slowStart) / 1e6 } ?: -1.0
         val back = links.lastOrNull()
         val restoreMs = back?.let { (it.first - slowEnd) / 1e6 } ?: -1.0
         val latency = arrivals.indices.map { (arrivals[it].first - sends[it]) / 1e6 }
         val errors = decodeErrors(link.hu.received(), work, "adaptive")
-        println("QA-17 E adaptive, link at ${linkRate * 8 / 1000} kbit/s for 6 s: first change after %.0f ms, link bitrates ${links.map { it.second / 1000 }} kbit/s, last 3 s of the slow link %.2f fps with $steadyRefused refused and at most %.0f ms latency (whole run: $refused refused), back to ${(back?.second ?: 0) / 1000} kbit/s %.1f s after recovery, max latency %.0f ms, decoder errors: ${errors.ifEmpty { "none" }}"
-            .format(reaction, steadyFps, steadyLatency, restoreMs / 1000, latency.max()))
+        println("QA-17 E adaptive, link at ${linkRate * 8 / 1000} kbit/s for %.0f s: first change after %.0f ms, settled after %.1f s, link bitrates ${links.map { it.second / 1000 }} kbit/s, last 3 s of the slow link %.2f fps with $steadyRefused refused and at most %.0f ms latency (whole run: $refused refused), back to ${(back?.second ?: 0) / 1000} kbit/s %.1f s after recovery, max latency %.0f ms, decoder errors: ${errors.ifEmpty { "none" }}"
+            .format((slowEnd - slowStart) / 1e9, reaction, settleMs / 1000, steadyFps, steadyLatency, restoreMs / 1000, latency.max()))
         check(reaction <= Criteria.ADAPT_REACTION_MS) { "slow reaction" }
         check(inSlow.isNotEmpty() && inSlow.last() <= linkRate * 8) { "the link bitrate did not settle under the link rate" }
+        check(settleMs <= Criteria.ADAPT_SETTLE_MS) { "slow to settle" }
         check(lowest >= 500_000)
         check(steadyRefused == 0 && steadyFps >= 29.4 && steadyLatency <= Criteria.ADAPT_STEADY_LATENCY_MS) {
             "the picture is not smooth once adapted"
@@ -465,7 +473,7 @@ private fun partE(dir: File, work: File): Int {
 fun main(args: Array<String>) {
     val dir = File(args[0])
     val work = File(dir, "out17").apply { mkdirs() }
-    println("QA-17 criteria: delivered bitrate within +/-${(Criteria.DELIVERED_TOLERANCE * 100).toInt()}% of negotiated, exactly ${Criteria.HEADER_BYTES_PER_MESSAGE} header bytes per VIDEO message, constrained goodput >= ${(Criteria.GOODPUT_MIN * 100).toInt()}% of the link, backlog <= ${Criteria.BACKLOG_MAX_MS} ms, recovery <= ${Criteria.RECOVERY_MS} ms; adaptive: first change <= ${Criteria.ADAPT_REACTION_MS} ms, no refused frame, >= 29.4 fps and latency <= ${Criteria.ADAPT_STEADY_LATENCY_MS} ms in the last 3 s of the slow link, negotiated bitrate again <= ${Criteria.ADAPT_RESTORE_MS} ms after recovery")
+    println("QA-17 criteria: delivered bitrate within +/-${(Criteria.DELIVERED_TOLERANCE * 100).toInt()}% of negotiated, exactly ${Criteria.HEADER_BYTES_PER_MESSAGE} header bytes per VIDEO message, constrained goodput >= ${(Criteria.GOODPUT_MIN * 100).toInt()}% of the link, backlog <= ${Criteria.BACKLOG_MAX_MS} ms, recovery <= ${Criteria.RECOVERY_MS} ms; adaptive: first change <= ${Criteria.ADAPT_REACTION_MS} ms, last change on the slow link <= ${Criteria.ADAPT_SETTLE_MS} ms, no refused frame, >= 29.4 fps and latency <= ${Criteria.ADAPT_STEADY_LATENCY_MS} ms in the last 3 s of the slow link, negotiated bitrate again <= ${Criteria.ADAPT_RESTORE_MS} ms after recovery")
     val a = partA()
     val b = partB()
     val c = partC(dir, work)
