@@ -104,6 +104,40 @@ class TransportTest {
     }
 
     @Test
+    fun slowVideoWriteLowersTheDrainRateWithoutWaitingForAWindow() {
+        val firstChunk = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val chunks = java.util.concurrent.atomic.AtomicInteger()
+        val out = object : OutputStream() {
+            override fun write(b: Int) = Unit
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                if (len == 8) return // outer header
+                if (chunks.incrementAndGet() == 2) {
+                    firstChunk.countDown()
+                    release.await()
+                }
+            }
+        }
+        val now = java.util.concurrent.atomic.AtomicLong(1_000L)
+        val t = StreamTransport(BlockingIn(), out, TransportKind.USB_AOA, "test", clock = { now.get() })
+        val written = CountDownLatch(1)
+        t.start({ _, _ -> }, { _, _ -> written.countDown() }, { })
+        assertEquals(0.0, t.drainBytesPerSec, 0.0)
+        t.send(Channel.VIDEO, Wire.dataInner(MsgType.VIDEO_DATA, 7, ByteArray(40_000)))
+        assertTrue(firstChunk.await(5, TimeUnit.SECONDS))
+        now.addAndGet(StreamTransport.PROGRESS_MIN_MS - 1)
+        assertEquals(0.0, t.drainBytesPerSec, 0.0) // too early to judge
+        now.addAndGet(101 - StreamTransport.PROGRESS_MIN_MS)
+        assertEquals(StreamTransport.PROGRESS_MIN_MS + 50, t.oldestVideoAgeMs)
+        assertEquals(Wire.CHUNK * 10.0, t.drainBytesPerSec, 1.0) // one 16 KiB chunk in 100 ms
+        release.countDown()
+        assertTrue(written.await(5, TimeUnit.SECONDS))
+        assertEquals(0L, t.oldestVideoAgeMs)
+        assertEquals((40_000 + 12) * 10.0, t.drainBytesPerSec, 1.0) // the whole slow write (100 ms) is remembered
+        t.close()
+    }
+
+    @Test
     fun blockedVideoWriteStaysVisibleUntilItCompletes() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)

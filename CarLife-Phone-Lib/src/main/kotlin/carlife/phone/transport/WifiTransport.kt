@@ -337,6 +337,7 @@ class WifiTransport internal constructor(
     private val videoFrames = AtomicInteger()
     @Volatile private var videoWriteStartedMs = -1L
     private val drain = DrainMeter()
+    private val videoAges = VideoAges(clock)
     private val closed = AtomicBoolean(false)
     private val threads = ArrayList<Thread>()
     private val dispatchLock = Any()
@@ -351,6 +352,7 @@ class WifiTransport internal constructor(
     override val videoWriteAgeMs: Long
         get() = videoWriteStartedMs.let { if (it < 0) 0L else (clock() - it).coerceAtLeast(0) }
     override val drainBytesPerSec: Double get() = drain.bytesPerSec
+    override val oldestVideoAgeMs: Long get() = videoAges.oldestMs()
     override fun queueSize(channel: Int): Int = queues[channel]?.size ?: 0
 
     /** Heartbeats received from the head unit. */
@@ -376,6 +378,7 @@ class WifiTransport internal constructor(
         if (channel == Channel.VIDEO) {
             videoBytes.addAndGet(inner.size.toLong())
             videoFrames.incrementAndGet()
+            videoAges.enqueued()
         }
         q.add(inner)
     }
@@ -452,6 +455,7 @@ class WifiTransport internal constructor(
                         videoWriteStartedMs = -1L
                         videoBytes.addAndGet(-inner.size.toLong())
                         videoFrames.decrementAndGet()
+                        videoAges.written()
                     }
                 }
                 if (video) drain.onWrite(clock(), true, inner.size, System.nanoTime() - t)

@@ -708,7 +708,10 @@ class CarLifeSession(
                     framesDropped++ // nothing before the first key frame: the head unit decodes SPS + PPS + IDR first
                     return@run false
                 }
-                if (VideoQueueLimit.overflow(transport.queuedVideoFrames, transport.queuedVideoBytes, transport.drainBytesPerSec)) {
+                if (VideoQueueLimit.overflow(
+                        transport.queuedVideoFrames, transport.queuedVideoBytes, transport.drainBytesPerSec,
+                        transport.oldestVideoAgeMs,
+                    )) {
                     // The frame is lost, so the P frames after it cannot be decoded: wait for the next key frame.
                     framesDropped++
                     overflows++

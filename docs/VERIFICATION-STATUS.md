@@ -8,9 +8,11 @@
 - Existing evidence: Corrected candidate full regression passed: 150 JVM, 16 SDK, 44 Python. Two credential-dependent tests explicitly excluded. Three independent builds match newly pinned engine/full AAR digests; historical adapter AAR unchanged.
 - [Pre-merge run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49122014373) | [Main run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49123558250)
 - CarLife: use Python receiver and fault proxy; test BAIDU/AS_REQUESTED/fixed; PCM only on wire; credential authorization remains unresolved. No full-engine publication.
-- New roadmap acceptance: **14/38 software, 0/4 physical; 14/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P03 / QA-16.
+- New roadmap acceptance: **15/38 software, 0/4 physical; 15/42 total**. QA-08 remains blocked; QA-14 display negotiation verified at simulated scope with limitations. Next independent gate: P03 / QA-17.
 
 - 2026-12-17 — [CLP-IMP-01](CLP-IMP-01.md): owner-authorized engine improvements (mid-stream codec reconfiguration fix, allocation-free H.264 scanning, zero-copy stream writes). New pinned baseline `f2c82022477117def2add1a951dc475a4af4bcc7`; new engine JAR and full AAR digests reproduced twice locally (the previous digests reproduced on the same toolchain); adapter AAR unchanged. 153 JVM tests. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582): guards, QA-06 100,000/100,000, 153 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-04 and pinned digests all passed.
+
+- 2026-12-17: [CLP-IMP-02](CLP-IMP-02.md) bounds the video backlog under a slow head unit. QA-16 found it (2.5 s → 1.06 s). New pinned baseline `5bd048353eaed76e95c11bb082e5a92f2ad03e36`, 156 JVM tests, adapter AAR unchanged. [CI run](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50150705310): guards, QA-06, 156 JVM, 16 SDK, 44 Python, QA-15 7/7, QA-16 7/7, QA-04 and pinned digests passed.
 
 ## Phase dashboard
 
@@ -19,7 +21,7 @@
 | P00 Baseline and scope | PASS | 4/4 |
 | P01 Protocol and trust | IN_PROGRESS | 4/5 |
 | P02 Transport and discovery | PASS | 4/4 |
-| P03 Media, display and input | IN_PROGRESS | 2/9 |
+| P03 Media, display and input | IN_PROGRESS | 3/9 |
 | P04 Recovery and performance | NOT_RUN | 0/8 |
 | P05 Application integration and release readiness | NOT_RUN | 0/8 |
 | P06 Physical validation and stable qualification | NOT_RUN | 0/4 |
@@ -45,7 +47,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-13 | P02 | Native wireless | PASS | [5 TCP6 partial assembly/recovery cases, 3 setup deadlines and beacon interface/probe test](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49211821816); local simulation only. |
 | QA-14 | P03 | Display matrix | PASS | [216 session negotiations and 6 fallback cases](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/49212817338); simulated negotiation only; native rendering and live rotation not established. |
 | QA-15 | P03 | Video integrity | PASS | [7/7 cases, 840 frames, full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50140785582); found and fixed the mid-stream reconfiguration defect ([CLP-IMP-01](CLP-IMP-01.md)); software decoder and loopback only. |
-| QA-16 | P03 | Frame pacing | NOT_RUN | — |
+| QA-16 | P03 | Frame pacing | PASS | [7/7 cases and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50150705310); [criteria](QA-16-FRAME-PACING.md); found and fixed unbounded backlog under a slow reader (CLP-IMP-02); loopback only. |
 | QA-17 | P03 | Bitrate control | NOT_RUN | — |
 | QA-18 | P03 | Audio integrity | NOT_RUN | — |
 | QA-19 | P03 | A/V synchronization | NOT_RUN | — |

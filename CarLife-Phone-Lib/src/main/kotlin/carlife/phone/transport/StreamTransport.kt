@@ -41,7 +41,12 @@ class StreamTransport(
     private val videoBytes = AtomicLong()
     private val videoFrames = AtomicInteger()
     @Volatile private var videoWriteStartedMs = -1L
+    @Volatile private var videoWrittenBytes = 0L
+
+    /** Rate of the last video write that took at least [PROGRESS_MIN_MS]; cleared by the next quick write. */
+    @Volatile private var lastSlowRate = 0.0
     private val drain = DrainMeter()
+    private val videoAges = VideoAges(clock)
     private val assembler = InnerAssembler()
     @Volatile private var desyncs = 0
     @Volatile private var resyncs = 0
@@ -68,7 +73,15 @@ class StreamTransport(
     override val queuedVideoFrames: Int get() = videoFrames.get()
     override val videoWriteAgeMs: Long
         get() = videoWriteStartedMs.let { if (it < 0) 0L else (clock() - it).coerceAtLeast(0) }
-    override val drainBytesPerSec: Double get() = drain.bytesPerSec
+    override val drainBytesPerSec: Double
+        get() {
+            var rate = drain.bytesPerSec
+            for (fast in listOf(progressRate(), lastSlowRate.takeIf { it > 0 })) {
+                if (fast != null && (rate <= 0 || fast < rate)) rate = fast
+            }
+            return rate
+        }
+    override val oldestVideoAgeMs: Long get() = videoAges.oldestMs()
 
     override fun setWholeWrites(on: Boolean) {
         wholeWrites = on
@@ -100,6 +113,7 @@ class StreamTransport(
         if (channel == Channel.VIDEO) {
             videoBytes.addAndGet(inner.size.toLong())
             videoFrames.incrementAndGet()
+            videoAges.enqueued()
         }
         queue.add(Packet(channel, inner))
     }
@@ -138,7 +152,11 @@ class StreamTransport(
             while (!closed.get()) {
                 val p = queue.take()
                 val video = p.channel == Channel.VIDEO
-                if (video) videoWriteStartedMs = clock()
+                val startedMs = clock()
+                if (video) {
+                    videoWrittenBytes = 0
+                    videoWriteStartedMs = startedMs
+                }
                 val t0 = System.nanoTime()
                 try {
                     writeFramed(p.channel, p.inner)
@@ -147,9 +165,15 @@ class StreamTransport(
                         videoWriteStartedMs = -1L
                         videoBytes.addAndGet(-p.inner.size.toLong())
                         videoFrames.decrementAndGet()
+                        videoAges.written()
                     }
                 }
-                drain.onWrite(clock(), video, p.inner.size, System.nanoTime() - t0)
+                val tookNs = System.nanoTime() - t0
+                drain.onWrite(clock(), video, p.inner.size, tookNs)
+                if (video && !wholeWrites) {
+                    val tookMs = clock() - startedMs
+                    lastSlowRate = if (tookMs >= PROGRESS_MIN_MS) p.inner.size * 1000.0 / tookMs else 0.0
+                }
                 onWritten(p.channel, p.inner)
             }
         } catch (_: InterruptedException) {
@@ -175,9 +199,24 @@ class StreamTransport(
                 val n = minOf(Wire.CHUNK, inner.size - off)
                 output.write(inner, off, n)
                 off += n
+                if (channel == Channel.VIDEO) videoWrittenBytes = off.toLong()
             }
         }
         output.flush()
+    }
+
+    /**
+     * Drain rate seen by the video write in progress, once it has taken [PROGRESS_MIN_MS]: the windowed [DrainMeter]
+     * needs a full window to notice a head unit that slowed down, while this reacts within one slow write. Before the
+     * first chunk completes the rate is at most one byte per millisecond so far, which keeps the queue at its floor.
+     * Not used in whole-write mode, where one write carries the whole message.
+     */
+    private fun progressRate(): Double? {
+        val started = videoWriteStartedMs
+        if (started < 0 || wholeWrites) return null // a whole write reports no progress until it ends
+        val age = clock() - started
+        if (age < PROGRESS_MIN_MS) return null
+        return maxOf(videoWrittenBytes, 1L) * 1000.0 / age
     }
 
     /** The link failed: release the descriptor and the other thread, then report once. */
@@ -192,6 +231,9 @@ class StreamTransport(
     }
 
     companion object {
+        /** A video write must have taken this long before its own progress counts as a drain measurement. */
+        const val PROGRESS_MIN_MS = 50L
+
         /** A TCP stream with outer headers, for example to a head unit emulator on a PC (`adb reverse`). */
         fun fromSocket(socket: Socket, log: CarLifeLogger = CarLifeLogger.NONE): StreamTransport {
             socket.tcpNoDelay = true

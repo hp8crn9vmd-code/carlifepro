@@ -90,6 +90,29 @@ class VideoPacingTest {
         assertEquals(0L, VideoQueueLimit.backlogMs(105_000, 0.0))
     }
 
+    @Test
+    fun drainMeterTakesASlowdownAtOnceButSmoothsARise() {
+        val m = DrainMeter()
+        var now = 0L
+        repeat(32) { now += 33; m.onWrite(now, true, 33_000, 33_000_000L) } // 1 MB/s, one full window
+        assertEquals(1_000_000.0, m.bytesPerSec, 50_000.0)
+        repeat(31) { now += 33; m.onWrite(now, true, 3_300, 33_000_000L) } // 100 KB/s: no averaging with 1 MB/s
+        assertEquals(100_000.0, m.bytesPerSec, 10_000.0)
+        repeat(31) { now += 33; m.onWrite(now, true, 33_000, 33_000_000L) } // back to 1 MB/s: halfway
+        assertEquals(550_000.0, m.bytesPerSec, 50_000.0)
+    }
+
+    @Test
+    fun overflowWhenTheOldestQueuedFrameWaitedTooLong() {
+        val fast = 10_000_000.0
+        assertFalse(VideoQueueLimit.overflow(1, 30_000, fast, 0))
+        assertFalse(VideoQueueLimit.overflow(1, 30_000, fast, VideoQueueLimit.MAX_BACKLOG_MS))
+        assertTrue(VideoQueueLimit.overflow(1, 30_000, fast, VideoQueueLimit.MAX_BACKLOG_MS + 1))
+        // the byte and frame limits still apply
+        assertTrue(VideoQueueLimit.overflow(31, 1_000, fast, 0))
+        assertTrue(VideoQueueLimit.overflow(5, 540_000, 0.0, 0))
+    }
+
     // ---------------- Mobis CCNC: bitrate by key frame size ----------------
 
     private val max = 3_840_000
