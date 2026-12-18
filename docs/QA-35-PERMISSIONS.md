@@ -21,7 +21,12 @@ From API 34 the app asks with `MediaProjectionConfig.createConfigForDefaultDispl
 
 ## Result
 
-CI evidence pending.
+**First run (run [50321391115](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50321391115)): FAIL on both API levels.** Consent denied passed on both. With consent granted:
+
+* API 35 sent 1 key frame (SPS, PPS and IDR) and then nothing, because the screen did not change and a virtual display renders only on a change. The test app now redraws a counter every 33 ms while it captures. This was a test defect.
+* API 29 sent no frame: the capture session ended with `ERROR`. The next run's media log showed `[OMX.google.h264.encoder] configureCodec returning error -38`: the OMX encoder of Android 10 refuses a profile set without a level. This was a library defect, fixed by [CLP-IMP-09](CLP-IMP-09.md).
+
+Result with CLP-IMP-09: CI evidence pending.
 
 ## Limitations
 

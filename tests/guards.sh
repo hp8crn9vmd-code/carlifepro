@@ -71,4 +71,12 @@ git read-tree HEAD
 git update-index --add --cacheinfo "100644,$(git rev-parse 8a5e5988a60d55fcd180d74f1e914093eb9293ae:sdk/test/SessionTest.kt),sdk/test/SessionTest.kt"
 expect_failure ./project check
 grep -q 'SessionTest.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 109b1f116ecda14e10d12021562168e5bb963033:sdk/src/Capture.kt),sdk/src/Capture.kt"
+expect_failure ./project check
+grep -q 'Capture.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 109b1f116ecda14e10d12021562168e5bb963033:sdk/test/AndroidTest.kt),sdk/test/AndroidTest.kt"
+expect_failure ./project check
+grep -q 'AndroidTest.kt' "$tmp/diagnostic"
 echo 'Layout and superseded-original rejection checks passed'

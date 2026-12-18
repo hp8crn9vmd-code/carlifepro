@@ -21,11 +21,12 @@ Criteria:
 
 ## Result (local)
 
-**SDK, release → now:** 33 public classes before and after. 0 removals and 0 enum changes. 3 additions:
+**SDK, release → now:** 33 public classes before and after. 0 removals and 0 enum changes. 5 additions (3 when this was first run in CI, before CLP-IMP-09):
 
 * `Output.targetBitrate` (getter, CLP-IMP-03);
 * an internal setter;
-* `getPlayed` on the internal `Attempt` (CLP-IMP-08).
+* `getPlayed` on the internal `Attempt` (CLP-IMP-08);
+* the internal `configureEncoder` and `avcLevel` in `CaptureKt` (CLP-IMP-09). Kotlin `internal` functions are public in bytecode.
 
 **Engine, dd7c6a7 → now:** 108 → 111 public classes, 28 additions and 0 enum changes. There are 4 removals, all the `SessionConfig` constructor and `copy` signatures that changed when CLP-IMP-03 added `adaptiveBitrate` (default `true`). The change is source-compatible: every call still compiles. It is not binary-compatible for code compiled against the old engine JAR. No such code was released, because the engine JAR was never published.
 
