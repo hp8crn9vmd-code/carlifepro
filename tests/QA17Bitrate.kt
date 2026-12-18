@@ -20,8 +20,10 @@ import java.util.concurrent.atomic.AtomicLong
  *  B. Key-frame-driven ceilings (Mobis CCNC up/down, Honda XR-V one-way cut, Honda hard limit) against an oracle.
  *  C. Real libx264 encodes at each negotiated bitrate through a loopback StreamTransport: delivered bitrate and wire
  *     overhead.
- *  D. Constrained bandwidth: the link drops to half the stream rate and recovers; goodput, backlog, recovery, and an
- *     explicit check that no bandwidth-adaptive bitrate exists.
+ *  D. Constrained bandwidth with adaptive bitrate off: the link drops to half the stream rate and recovers; goodput,
+ *     backlog, recovery, no bitrate change.
+ *  E. The same link with adaptive bitrate on and an encoder ladder that follows onLinkBitrate: reaction, smooth
+ *     picture once adapted, restore to the negotiated bitrate.
  */
 
 private object Criteria {
@@ -30,6 +32,13 @@ private object Criteria {
     const val GOODPUT_MIN = 0.85          // video payload per byte the constrained link could carry
     const val BACKLOG_MAX_MS = 1_500.0    // same bound as QA-16
     const val RECOVERY_MS = 1_600.0
+    const val ADAPT_REACTION_MS = 1_500.0 // slow link -> first lower link bitrate
+    // Once adapted, every frame is accepted and none waits longer than the engine's own queue bound (500 ms).
+    const val ADAPT_STEADY_LATENCY_MS = 500.0
+    // Link back to full speed -> negotiated bitrate again. Above the rate of the last cut the session
+    // waits 10 s after the last congestion before probing (no sawtooth on a link that really is slow), then steps
+    // x1.25 every 3 s: about 14 s from a half-rate link.
+    const val ADAPT_RESTORE_MS = 20_000.0
 }
 
 // ---------------- independent oracle ----------------
@@ -247,7 +256,7 @@ private class HeadUnit(val socket: Socket) {
     }
 }
 
-private class Link(width: Int, height: Int) : AutoCloseable {
+private class Link(width: Int, height: Int, adaptive: Boolean = true) : AutoCloseable {
     private val server = ServerSocket().apply {
         receiveBufferSize = 16 * 1024
         bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 1)
@@ -260,7 +269,11 @@ private class Link(width: Int, height: Int) : AutoCloseable {
     val transport = StreamTransport.fromSocket(phone)
     val l = RecordingListener()
     val s = CarLifeSession(transport, SessionConfig(DeviceInfo(), videoSize = VideoSizePolicy.AS_REQUESTED,
-        contentEncryption = false, startFallback = false, fixSps = false), l)
+        contentEncryption = false, startFallback = false, fixSps = false, adaptiveBitrate = adaptive), l)
+
+    /** Link bitrate changes with their times. */
+    fun links(): List<Pair<Long, Int>> = synchronized(linkLog) { linkLog.toList() }
+    private val linkLog = ArrayList<Pair<Long, Int>>()
 
     init {
         s.start()
@@ -275,10 +288,23 @@ private class Link(width: Int, height: Int) : AutoCloseable {
     }
 
     /** Sends [count] frames at 30 fps on an absolute schedule; returns the send times of the accepted frames. */
-    fun produce(st: Stream, count: Int, onTick: (Int) -> Unit = {}): Pair<List<Long>, Int> {
+    fun produce(st: Stream, count: Int, onTick: (Int) -> Unit = {}): Pair<List<Long>, Int> =
+        produce(mapOf(Int.MAX_VALUE to st), count, onTick).let { it.first to it.second }
+
+    /**
+     * Like an encoder that follows [SessionListener.onLinkBitrate]: at each key frame position it switches to the
+     * highest encode in [ladder] (bitrate -> stream, same pictures, aligned key frames) that fits the link bitrate.
+     * Returns accepted send times, refused count and the refused frame times.
+     */
+    fun produce(ladder: Map<Int, Stream>, count: Int, onTick: (Int) -> Unit): Triple<List<Long>, Int, List<Long>> {
+        val rungs = ladder.toSortedMap()
+        var bitrate = Int.MAX_VALUE
+        var st = rungs.values.last()
         check(s.sendVideoFrame(st.csd))
         val sends = ArrayList<Long>()
+        val refusedAt = ArrayList<Long>()
         var refused = 0
+        var seen = 0
         val start = now() + 20_000_000
         for (i in 0 until count) {
             val due = start + i * 33_333_333L
@@ -287,10 +313,21 @@ private class Link(width: Int, height: Int) : AutoCloseable {
                 if (w > 2_000_000) Thread.sleep((w - 1_000_000) / 1_000_000) else Thread.onSpinWait()
             }
             onTick(i)
+            val events = l.events.toList().filter { it.startsWith("link ") }
+            for (e in events.drop(seen)) {
+                bitrate = e.removePrefix("link ").toInt()
+                synchronized(linkLog) { linkLog += now() to bitrate }
+            }
+            seen = events.size
+            val idx = i % st.frames.size
+            if (AnnexB.isKeyFrame(st.frames[idx])) {
+                val next = rungs.entries.lastOrNull { it.key <= bitrate }?.value ?: rungs.values.first()
+                if (next !== st) { st = next; check(s.sendVideoFrame(st.csd)) }
+            }
             val t = now()
-            if (s.sendVideoFrame(st.frames[i % st.frames.size])) sends += t else refused++
+            if (s.sendVideoFrame(st.frames[idx])) sends += t else { refused++; refusedAt += t }
         }
-        return sends to refused
+        return Triple(sends, refused, refusedAt)
     }
 
     override fun close() {
@@ -343,7 +380,7 @@ private fun partC(dir: File, work: File): Int {
 }
 
 private fun partD(dir: File, work: File): Int {
-    Link(1280, 720).use { link ->
+    Link(1280, 720, adaptive = false).use { link ->
         val target = checkNotNull(link.l.videoConfig).bitrate
         val st = load(File(dir, "tier$target.h264"))
         val linkRate = target / 8L / 2 // half the stream rate, bytes per second
@@ -366,7 +403,7 @@ private fun partD(dir: File, work: File): Int {
         val tailFps = (tail.size - 1) / ((tail.last().first - tail.first().first) / 1e9)
         val adaptive = link.l.ceilings.size - ceilingsBefore
         val errors = decodeErrors(link.hu.received(), work, "constrained")
-        println("QA-17 D link at ${linkRate * 8 / 1000} kbit/s (half of ${target / 1000}): ${sends.size} sent, $refused refused, goodput %.0f%% of the link, max latency %.0f ms, key frame %.0f ms after the link recovered, last 2 s %.2f fps, bitrate changes requested: $adaptive, decoder errors: ${errors.ifEmpty { "none" }}"
+        println("QA-17 D adaptive off, link at ${linkRate * 8 / 1000} kbit/s (half of ${target / 1000}): ${sends.size} sent, $refused refused, goodput %.0f%% of the link, max latency %.0f ms, key frame %.0f ms after the link recovered, last 2 s %.2f fps, bitrate changes requested: $adaptive, decoder errors: ${errors.ifEmpty { "none" }}"
             .format(goodput * 100, latency.max(), recovery, tailFps))
         check(refused > 0) { "no back-pressure" }
         check(goodput >= Criteria.GOODPUT_MIN) { "goodput" }
@@ -375,7 +412,52 @@ private fun partD(dir: File, work: File): Int {
         check(Math.abs(tailFps - 30) <= 0.6) { "rate not restored" }
         check(errors.isEmpty())
         check(adaptive == 0)
-        println("QA-17 UNAVAILABLE: bandwidth-adaptive bitrate. The session never lowers the bitrate for a slow link; it keeps the negotiated bitrate, refuses frames and resumes at key frames. Only head-unit ceilings and key-frame-size rules change the bitrate.")
+    }
+    return 1
+}
+
+/** Bandwidth-adaptive bitrate (CLP-IMP-03): the same half-rate link, an encoder that follows onLinkBitrate. */
+private fun partE(dir: File, work: File): Int {
+    Link(1280, 720).use { link ->
+        val negotiated = checkNotNull(link.l.videoConfig).bitrate
+        val ladder = listOf(2_560_000, 2_240_000, 1_800_000, 1_500_000, 1_200_000, 1_000_000, 800_000, 600_000).associateWith { load(File(dir, "ladder$it.h264")) }
+        val linkRate = negotiated / 8L / 2
+        var slowStart = 0L
+        var slowEnd = 0L
+        val (sends, refused, refusedAt) = link.produce(ladder, 900) { i ->
+            if (i == 90) { link.hu.rate = linkRate; slowStart = now() }
+            if (i == 270) { link.hu.rate = 0; slowEnd = now() }
+        }
+        waitFor("all accepted frames") { link.hu.snapshot().first.size >= sends.size }
+        val (arrivals, _) = link.hu.snapshot()
+        val links = link.links()
+        val firstCut = links.firstOrNull { it.first > slowStart }
+        check(firstCut != null) { "no link bitrate change on a half-rate link" }
+        val reaction = (firstCut.first - slowStart) / 1e6
+        val steadyFrom = slowEnd - 3_000_000_000L
+        val steadyRefused = refusedAt.count { it in steadyFrom..slowEnd }
+        // Every frame the encoder produced in the window reached the head unit, so the rate is that of the accepted
+        // frames; the delay they saw on the way (socket buffers on a link at its limit) is checked as latency.
+        val steady = sends.indices.filter { sends[it] in steadyFrom..slowEnd }
+        val steadyFps = (steady.size - 1) / ((sends[steady.last()] - sends[steady.first()]) / 1e9)
+        val steadyLatency = steady.maxOf { (arrivals[it].first - sends[it]) / 1e6 }
+        val lowest = links.minOf { it.second }
+        val inSlow = links.filter { it.first in slowStart..slowEnd }.map { it.second }
+        val back = links.lastOrNull()
+        val restoreMs = back?.let { (it.first - slowEnd) / 1e6 } ?: -1.0
+        val latency = arrivals.indices.map { (arrivals[it].first - sends[it]) / 1e6 }
+        val errors = decodeErrors(link.hu.received(), work, "adaptive")
+        println("QA-17 E adaptive, link at ${linkRate * 8 / 1000} kbit/s for 6 s: first change after %.0f ms, link bitrates ${links.map { it.second / 1000 }} kbit/s, last 3 s of the slow link %.2f fps with $steadyRefused refused and at most %.0f ms latency (whole run: $refused refused), back to ${(back?.second ?: 0) / 1000} kbit/s %.1f s after recovery, max latency %.0f ms, decoder errors: ${errors.ifEmpty { "none" }}"
+            .format(reaction, steadyFps, steadyLatency, restoreMs / 1000, latency.max()))
+        check(reaction <= Criteria.ADAPT_REACTION_MS) { "slow reaction" }
+        check(inSlow.isNotEmpty() && inSlow.last() <= linkRate * 8) { "the link bitrate did not settle under the link rate" }
+        check(lowest >= 500_000)
+        check(steadyRefused == 0 && steadyFps >= 29.4 && steadyLatency <= Criteria.ADAPT_STEADY_LATENCY_MS) {
+            "the picture is not smooth once adapted"
+        }
+        check(back != null && back.second == negotiated && restoreMs <= Criteria.ADAPT_RESTORE_MS) { "bitrate not restored" }
+        check(latency.max() <= Criteria.BACKLOG_MAX_MS)
+        check(errors.isEmpty())
     }
     return 1
 }
@@ -383,12 +465,13 @@ private fun partD(dir: File, work: File): Int {
 fun main(args: Array<String>) {
     val dir = File(args[0])
     val work = File(dir, "out17").apply { mkdirs() }
-    println("QA-17 criteria: delivered bitrate within +/-${(Criteria.DELIVERED_TOLERANCE * 100).toInt()}% of negotiated, exactly ${Criteria.HEADER_BYTES_PER_MESSAGE} header bytes per VIDEO message, constrained goodput >= ${(Criteria.GOODPUT_MIN * 100).toInt()}% of the link, backlog <= ${Criteria.BACKLOG_MAX_MS} ms, recovery <= ${Criteria.RECOVERY_MS} ms")
+    println("QA-17 criteria: delivered bitrate within +/-${(Criteria.DELIVERED_TOLERANCE * 100).toInt()}% of negotiated, exactly ${Criteria.HEADER_BYTES_PER_MESSAGE} header bytes per VIDEO message, constrained goodput >= ${(Criteria.GOODPUT_MIN * 100).toInt()}% of the link, backlog <= ${Criteria.BACKLOG_MAX_MS} ms, recovery <= ${Criteria.RECOVERY_MS} ms; adaptive: first change <= ${Criteria.ADAPT_REACTION_MS} ms, no refused frame, >= 29.4 fps and latency <= ${Criteria.ADAPT_STEADY_LATENCY_MS} ms in the last 3 s of the slow link, negotiated bitrate again <= ${Criteria.ADAPT_RESTORE_MS} ms after recovery")
     val a = partA()
     val b = partB()
     val c = partC(dir, work)
     val d = partD(dir, work)
-    check(a == 35 && b == 3 && c == 4 && d == 1)
-    println("QA-17 PASS: 35 negotiation, 3 key-frame ceiling, 4 delivered-bitrate and 1 constrained-bandwidth cases")
+    val e = partE(dir, work)
+    check(a == 35 && b == 3 && c == 4 && d == 1 && e == 1)
+    println("QA-17 PASS: 35 negotiation, 3 key-frame ceiling, 4 delivered-bitrate, 1 constrained link without and 1 with adaptive bitrate")
     println("QA-17 LIMITATION: libx264 stands in for phone encoders (MediaCodec rate control differs); loopback link; ceilings follow documented head unit quirks, not measurements on those vehicles")
 }

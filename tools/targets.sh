@@ -1,5 +1,5 @@
 # Sourced by ./project. Commands execute in the disposable build directory.
-base=5bd048353eaed76e95c11bb082e5a92f2ad03e36
+base=b001fe9fbb5179f00ba64978423bffe7bfcc4eff
 cache=sdk/.deps
 artifact=sdk/build/carlifepro-adapter.aar
 

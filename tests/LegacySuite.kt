@@ -18,4 +18,4 @@ fun main(args: Array<String>) {
 }
 
 /** Every JVM test must run: a lower count means a test class or method was silently lost. */
-private const val EXPECTED_TESTS = 156
+private const val EXPECTED_TESTS = 163

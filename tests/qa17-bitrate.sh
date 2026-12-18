@@ -25,6 +25,9 @@ for spec in "1150000 768x432" "1920000 1024x576" "2560000 1280x720" "3840000 192
     set -- $spec
     encode "tier$1" "$2" 150 -profile:v baseline -g 30 -keyint_min 30 -bf 0 -b:v "$1" -maxrate "$1" -bufsize "$1"
 done
+for rate in 2560000 2240000 1800000 1500000 1200000 1000000 800000 600000; do # the adaptive ladder of part E, one encoder setting per rung
+    encode "ladder$rate" 1280x720 150 -profile:v baseline -g 30 -keyint_min 30 -bf 0 -b:v "$rate" -maxrate "$rate" -bufsize "$rate"
+done
 (
  cd "$work"
  test_jars
