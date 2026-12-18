@@ -426,6 +426,24 @@ class CarLifeSessionTest {
     // ---------------- audio ----------------
 
     @Test
+    fun aSplitAudioBufferIsQueuedWholeOrNotAtAll() {
+        val (s, t, _) = session()
+        connect(t)
+        assertTrue(s.audioInit(AudioStream.MEDIA, 48_000, 2))
+        // 250 KiB = 3 messages; the queue takes up to 181 messages (a new one while 180 or fewer are queued)
+        t.queuedAudio = 179
+        assertFalse(s.audioData(AudioStream.MEDIA, ByteArray(250 * 1024)))
+        assertTrue(t.on(Channel.MEDIA).none { it.type == MsgType.MEDIA_DATA })
+        assertTrue("a single message still fits", s.audioData(AudioStream.MEDIA, ByteArray(4096)))
+        t.queuedAudio = 178
+        assertTrue(s.audioData(AudioStream.MEDIA, ByteArray(250 * 1024)))
+        assertEquals(4, t.on(Channel.MEDIA).count { it.type == MsgType.MEDIA_DATA })
+        t.queuedAudio = 181
+        assertFalse(s.audioData(AudioStream.MEDIA, ByteArray(4096)))
+        assertTrue("INIT/STOP are not held back by a full queue", s.audioStop(AudioStream.MEDIA))
+    }
+
+    @Test
     fun audioTimestampsAndSplitting() {
         val (s, t, _) = session()
         assertFalse("no audio before the handshake", s.audioInit(AudioStream.MEDIA, 48_000, 2))
