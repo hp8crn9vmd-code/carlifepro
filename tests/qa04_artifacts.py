@@ -174,11 +174,13 @@ def check_export(directory):
     check_checksums(files, files[checksum], set(files) - {checksum})
     members = readzip(d / "CarLifePro-SDK-additions-34744ac.zip")
     zip_files = {name: data for name, (data, mode) in members.items()}
-    # CLP-IMP-03 changed sdk/src (adaptive bitrate), so the 34744ac export is historical: its sources must equal the
-    # last baseline before that change, and the rebuilt adapter must equal the published one only while the
-    # repository still carries those sources. Every other exported file must still equal the repository.
-    sources = {name for name in zip_files if name.startswith("sdk/src/")}
-    current = all((ROOT / name).is_file() and (ROOT / name).read_bytes() == zip_files[name] for name in sources)
+    # CLP-IMP-03 changed sdk/src (adaptive bitrate) and CLP-IMP-05 sdk/test, so the 34744ac export is historical: its
+    # sources and SDK tests must equal the last baseline before those changes, and the rebuilt adapter must equal the
+    # published one only while the repository still carries those sources. Every other exported file must still equal
+    # the repository.
+    sources = {name for name in zip_files if name.startswith(("sdk/src/", "sdk/test/"))}
+    current = all((ROOT / name).is_file() and (ROOT / name).read_bytes() == zip_files[name]
+                  for name in sources if name.startswith("sdk/src/"))
     for name in sources:
         require(git("show", f"{EXPORT_SOURCES}:{name}") == zip_files[name], "export source differs from its baseline: " + name)
     if current:

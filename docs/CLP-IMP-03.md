@@ -24,7 +24,7 @@ The session lowers the video bitrate when the link cannot carry the negotiated r
 
 ## Historical SDK export
 
-The `sdk-additions-34744ac` release holds the SDK sources and adapter AAR from before this change. QA-04 still checks its digests, checksums, patch and file modes. Its `sdk/src` files are now compared with baseline `5bd0483` (the last one carrying them), not the working tree. Its adapter is compared with the rebuilt adapter only while the repository still carries those sources. Every other exported file must still equal the repository.
+The `sdk-additions-34744ac` release holds the SDK sources and adapter AAR from before this change. QA-04 still checks its digests, checksums, patch and file modes. Its `sdk/src` files (and, since CLP-IMP-05, its `sdk/test` files) are now compared with baseline `5bd0483` (the last one carrying them), not the working tree. Its adapter is compared with the rebuilt adapter only while the repository still carries those sources. Every other exported file must still equal the repository.
 
 ## Limitations
 
