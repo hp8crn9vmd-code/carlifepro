@@ -10,7 +10,11 @@ Five parts, all in `tests/QA17Bitrate.kt`. The criteria are fixed in the test.
 | D. Constrained link | 2.56 Mbit/s stream; the head unit reads at 1.28 Mbit/s for 4 s, then at full speed | Back-pressure engages; video goodput ≥ 85 % of the link; max latency ≤ 1.5 s; key frame ≤ 1.6 s after recovery; back to 30 fps; no decoder error; with `adaptiveBitrate = false`, **no bitrate change requested** |
 | E. Adaptive bitrate ([CLP-IMP-03](CLP-IMP-03.md)) | Same link at half rate for 6 s, 30 s in all. The encoder follows `onLinkBitrate` with a ladder of eight libx264 encodes (2.56 down to 0.6 Mbit/s, aligned key frames) and switches at key frames | First change ≤ 1.5 s; the last change during the slow link is at or under the link rate; never under 500 kbit/s; in the last 3 s of the slow link no refused frame, ≥ 29.4 fps and latency ≤ 500 ms; back to the negotiated bitrate ≤ 20 s after recovery; max latency ≤ 1.5 s; no decoder error |
 
-## Result (local)
+## Result
+
+CI: [run 50241154138](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50241154138) passed all five parts with the full regression.
+
+Local:
 
 All 44 cases passed:
 - A: 35/35.
