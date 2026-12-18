@@ -240,3 +240,75 @@ jobs:
             dist/carlifepro.aar
             dist/carlifepro-adapter.aar
             ${{ runner.temp }}/sdk-release
+
+  emulator:
+    # QA-34: the consumer app on a real Android runtime, driven from a head unit on the host.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 29
+            target: default
+          - api: 35
+            target: google_apis
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Restore the Kotlin compiler
+        id: kotlinc
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/kotlinc
+          key: ${{ runner.os }}-kotlinc-2.1.20-v1
+
+      - name: Prepare the toolchain
+        env:
+          KOTLINC_CACHED: ${{ steps.kotlinc.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if [[ $KOTLINC_CACHED != true ]]; then
+            curl -fsSL --retry 3 \
+              "https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip" \
+              -o kotlin.zip
+            echo "a118197b0de55ffab2bc8d5cd03a5e39033cfb53383d6931bc761dec0784891a  kotlin.zip" | sha256sum -c -
+            unzip -q kotlin.zip
+          fi
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+
+      - name: Restore locked SDK dependencies
+        uses: actions/cache@v4
+        with:
+          path: sdk/.deps
+          key: ${{ runner.os }}-sdk-deps-v1-${{ hashFiles('sdk/.deps.lock', 'sdk/.deps/**') }}
+          restore-keys: |
+            ${{ runner.os }}-sdk-deps-v1-
+
+      - name: Prepare and verify locked SDK dependencies
+        run: |
+          python3 tools/dependency_cache.py
+          python3 tools/dependency_cache.py --offline
+
+      - name: QA-34 Android emulator (API ${{ matrix.api }})
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tests/qa34-emulator.sh

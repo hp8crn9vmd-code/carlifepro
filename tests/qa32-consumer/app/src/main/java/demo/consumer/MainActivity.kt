@@ -17,12 +17,14 @@ import carlife.phone.session.SessionConfig
 class MainActivity : Activity() {
     private var discovery: AutoDiscovery? = null
     private var session: ProjectionSession? = null
+    private var testMode = false
     val routes by lazy { Routes(SessionConfig(DeviceInfo(brand = "demo", model = "consumer"))) }
 
     val listener = object : Listener {
         override fun onEvent(event: Event) { Log.i(TAG, "event ${event.phase} attempt ${event.attempt} ${event.reason ?: ""}") }
         override fun onStream(output: Output) {
             Log.i(TAG, "stream ${output.format} bitrate ${output.targetBitrate}")
+            if (testMode) produce(output)
         }
         override fun onKeyFrameRequest() { Log.i(TAG, "key frame requested") }
         override fun onTouch(touch: Touch) { Log.i(TAG, "touch ${touch.fit(1280, 720)}") }
@@ -39,7 +41,7 @@ class MainActivity : Activity() {
             override fun onUnavailable(mode: Mode) { Log.i(TAG, "unavailable $mode") }
         }).start(wireless = true)
         // A debug route the emulator test drives through adb reverse (QA-34).
-        intent.getIntExtra("debugPort", 0).takeIf { it > 0 }?.let { connect(routes.debug(Mode.USB_DEBUGGING, it)) }
+        intent.getIntExtra("debugPort", 0).takeIf { it > 0 }?.let { testMode = true; connect(routes.debug(Mode.USB_DEBUGGING, it)) }
         Log.i(TAG, "ready")
     }
 
@@ -47,6 +49,25 @@ class MainActivity : Activity() {
         if (session != null) return
         session = ProjectionSession(endpoint, listener, retries = 2).start()
     }
+
+    /** QA-34 test mode: synthetic 30 fps video and 10 ms PCM to the current output until it ends (no encoder). */
+    private fun produce(output: Output) = Thread({
+        val csd = byteArrayOf(0, 0, 0, 1, 0x67, 0x42, 0, 0x1F, 0, 0, 0, 1, 0x68, 0xCE.toByte(), 0x3C, 0x80.toByte())
+        fun frame(key: Boolean) = ByteArray(if (key) 12_000 else 3_000).also { it[3] = 1; it[4] = if (key) 0x65 else 0x41; it[5] = 0x88.toByte() }
+        output.configure(csd)
+        var n = 0L
+        var sent = 0
+        val start = System.nanoTime()
+        while (output.active) {
+            val pts = (System.nanoTime() - start) / 1000
+            if (n % 3 == 0L && output.video(frame(n % 90 == 0L), pts, n % 90 == 0L)) sent++
+            if (output.format.audio == Audio.PCM16_LE) output.audio(ByteArray(output.format.sampleRate / 100 * 4), pts)
+            if (n % 300 == 0L) Log.i(TAG, "produced $sent frames")
+            n++
+            Thread.sleep(10)
+        }
+        Log.i(TAG, "output ended after $sent frames")
+    }, "qa34-producer").start()
 
     fun capture(projection: MediaProjection, endpoint: Endpoint) =
         ScreenCapture(projection, resources.displayMetrics.densityDpi, playback = false).start(endpoint, listener)
