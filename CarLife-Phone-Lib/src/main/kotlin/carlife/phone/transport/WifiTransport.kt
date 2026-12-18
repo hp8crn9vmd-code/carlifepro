@@ -353,6 +353,7 @@ class WifiTransport internal constructor(
         get() = videoWriteStartedMs.let { if (it < 0) 0L else (clock() - it).coerceAtLeast(0) }
     override val drainBytesPerSec: Double get() = drain.bytesPerSec
     override val oldestVideoAgeMs: Long get() = videoAges.oldestMs()
+    override val linkBusy: Double get() = drain.busyFraction
     override fun queueSize(channel: Int): Int = queues[channel]?.size ?: 0
 
     /** Heartbeats received from the head unit. */

@@ -213,3 +213,142 @@ class WriteStallGuard(private val suspendAfterMs: Long = SUSPEND_AFTER_MS) {
         const val POLL_MS = 250L
     }
 }
+
+/**
+ * Bandwidth-adaptive bitrate. When the video queue overflows, the target drops to [HEADROOM] of the measured drain rate
+ * (at most halving per step, not below [minBps], at most once per [downIntervalMs], not while one write is stalled
+ * for [STALL_MS]); after [upAfterMs] without congestion it rises by
+ * [UP_FACTOR] per step until it reaches the negotiated bitrate again, where it ends (null = no link limit). The
+ * encoder then runs at a rate the link can carry instead of losing frames to the queue limit.
+ */
+class LinkBitrate(
+    private val minBps: Int = MIN_BPS,
+    private val downIntervalMs: Long = DOWN_INTERVAL_MS,
+    private val upAfterMs: Long = UP_AFTER_MS,
+) {
+    /** Current link limit in bit/s, or null while the link carries the negotiated bitrate. */
+    var target: Int? = null
+        private set
+
+    private var lastDownMs = Long.MIN_VALUE
+    private var lastCongestionMs = Long.MIN_VALUE
+    private var lastUpMs = Long.MIN_VALUE
+
+    /** Link capacity in bit/s measured at the last cut, or 0 when the drain was not measured. */
+    private var capacityBps = 0L
+
+    /** The target set by the last cut: the rate known to have relieved the link. */
+    private var holdBps = 0
+
+    /** Consecutive checks that found a frame queued for [SETTLE_BACKLOG_MS] or longer. */
+    private var backloggedTicks = 0
+
+    /** The queue overflowed at [nowMs]. Returns the new target when it dropped, otherwise null. */
+    @Synchronized
+    fun onCongestion(nowMs: Long, drainBytesPerSec: Double, negotiatedBps: Int, writeAgeMs: Long = 0): Int? {
+        lastCongestionMs = nowMs
+        val current = target ?: negotiatedBps
+        // A head unit that stopped reading is a stall (WriteStallGuard), not a slow link: the rate says nothing then.
+        if (writeAgeMs >= STALL_MS) return null
+        if (lastDownMs != Long.MIN_VALUE && nowMs - lastDownMs < downIntervalMs) return null
+        // A drain far below the floor is a meter window that caught a pause, not a link rate.
+        val measured = drainBytesPerSec * 8 >= minBps / 2
+        val fromDrain = if (measured) (drainBytesPerSec * 8 * HEADROOM).toLong() else (current * 0.7).toLong()
+        // At most halve per step, so one short hiccup cannot throw the picture to the floor.
+        val next = fromDrain.coerceIn(maxOf(minBps, current / 2).toLong(), current.toLong()).toInt()
+        if (next >= current * 0.95) return null
+        target = next
+        lastDownMs = nowMs
+        capacityBps = if (measured) (drainBytesPerSec * 8).toLong() else 0L
+        holdBps = next
+        return next
+    }
+
+    /**
+     * Periodic check at [nowMs]. Returns the new target when it rose; [negotiatedBps] when the limit ended. The step
+     * waits [upAfterMs] after the last congestion and after the previous step, and only while the link was busy less
+     * than [RAISE_BELOW_BUSY] of the last measurement window ([linkBusy]). Above the last cut and above [HEADROOM] of
+     * the capacity measured at that cut it also waits [PROBE_HOLD_MS] after the last congestion. A queue that stays backed up
+     * ([backlogMs], the age of the oldest queued video frame) lowers the target further instead (see [settle]).
+     */
+    @Synchronized
+    fun onTick(
+        nowMs: Long,
+        negotiatedBps: Int,
+        linkBusy: Double = 0.0,
+        drainBytesPerSec: Double = 0.0,
+        backlogMs: Long = 0L,
+    ): Int? {
+        val t = target ?: return null
+        settle(nowMs, t, drainBytesPerSec, backlogMs)?.let { return it }
+        if (backloggedTicks > 0) return null
+        // A link that is busy most of the time is carrying about what it can: probing higher would only congest it.
+        if (linkBusy >= RAISE_BELOW_BUSY) return null
+        if (nowMs - lastCongestionMs < upAfterMs || (lastUpMs != Long.MIN_VALUE && nowMs - lastUpMs < upAfterMs)) {
+            return null
+        }
+        if (nowMs - lastDownMs < upAfterMs) return null
+        var next = (t * UP_FACTOR).toInt()
+        // Up to the capacity measured at the last cut steps are quick; above it, only after a longer calm period,
+        // so a link that really is that slow is not pushed into congestion again every few seconds.
+        val known = maxOf((capacityBps * HEADROOM).toInt(), holdBps)
+        if (next > known && nowMs - lastCongestionMs < PROBE_HOLD_MS) {
+            if (t >= known) return null
+            next = known
+        }
+        lastUpMs = nowMs
+        if (next >= negotiatedBps) {
+            target = null
+            return negotiatedBps
+        }
+        target = next
+        return next
+    }
+
+    /**
+     * A cut that was limited to a halving can leave the stream right at the link rate: no frame is refused, but the
+     * queue never empties and the picture lags. When the queue has held a frame for [SETTLE_BACKLOG_MS] or longer on
+     * [SETTLE_TICKS] checks in a row, the target moves on to [HEADROOM] of the measured drain.
+     */
+    private fun settle(nowMs: Long, t: Int, drainBytesPerSec: Double, backlogMs: Long): Int? {
+        backloggedTicks = if (backlogMs >= SETTLE_BACKLOG_MS) backloggedTicks + 1 else 0
+        if (backloggedTicks < SETTLE_TICKS || drainBytesPerSec * 8 < minBps / 2 || nowMs - lastDownMs < downIntervalMs) {
+            return null
+        }
+        val fit = (drainBytesPerSec * 8 * HEADROOM).toLong()
+        if (t <= fit * 1.05) return null
+        val next = fit.coerceIn(maxOf(minBps, t / 2).toLong(), t.toLong()).toInt()
+        if (next >= t) return null
+        target = next
+        lastDownMs = nowMs
+        lastCongestionMs = nowMs
+        capacityBps = (drainBytesPerSec * 8).toLong()
+        holdBps = next
+        backloggedTicks = 0
+        return next
+    }
+
+    @Synchronized
+    fun reset() {
+        target = null
+        backloggedTicks = 0
+        capacityBps = 0L
+        holdBps = 0
+        lastDownMs = Long.MIN_VALUE
+        lastCongestionMs = Long.MIN_VALUE
+        lastUpMs = Long.MIN_VALUE
+    }
+
+    companion object {
+        const val MIN_BPS = 500_000
+        const val HEADROOM = 0.8
+        const val UP_FACTOR = 1.25
+        const val DOWN_INTERVAL_MS = 1_000L
+        const val UP_AFTER_MS = 3_000L
+        const val STALL_MS = 1_000L
+        const val RAISE_BELOW_BUSY = 0.6
+        const val PROBE_HOLD_MS = 10_000L
+        const val SETTLE_BACKLOG_MS = 150L
+        const val SETTLE_TICKS = 3
+    }
+}

@@ -82,6 +82,7 @@ class StreamTransport(
             return rate
         }
     override val oldestVideoAgeMs: Long get() = videoAges.oldestMs()
+    override val linkBusy: Double get() = drain.busyFraction
 
     override fun setWholeWrites(on: Boolean) {
         wholeWrites = on

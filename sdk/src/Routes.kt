@@ -103,6 +103,7 @@ private class Adapter(private val run: Attempt) : SessionListener {
     private var video: VideoConfig? = null
     private var playing = false
     private var stalled = false
+    private var link: Int? = null
     private var audioRate = 0
 
     override fun onConnected(major: Int, minor: Int) {
@@ -128,6 +129,12 @@ private class Adapter(private val run: Attempt) : SessionListener {
         video = video?.copy(bitrate = bitrate)
         refresh()
     }
+    override fun onLinkBitrate(bitrate: Int) = applyLink(bitrate)
+
+    @Synchronized private fun applyLink(bitrate: Int) {
+        link = bitrate
+        run.output?.let { it.targetBitrate = minOf(it.format.bitrate, bitrate) }
+    }
     override fun onHeadUnitIdentified(profile: HeadUnitProfile) { refresh() }
     override fun onKeyFrameRequest() = run.signal { onKeyFrameRequest() }
     override fun onHardKey(code: Int) {
@@ -151,9 +158,11 @@ private class Adapter(private val run: Attempt) : SessionListener {
         val format = Format(cfg.width, cfg.height, cfg.encoderFps, cfg.bitrate, Avc.BASELINE, Audio.PCM16_LE, rate)
         if (format == run.output?.format) return
         playingReady.complete(Unit)
-        run.publish(Output(format, run, session::setCodecConfig, { data, _, key ->
+        val output = Output(format, run, session::setCodecConfig, { data, _, key ->
             !end.isDone && session.sendVideoFrame(data, key)
-        }, { packet, _ -> !end.isDone && sendPcm(rate, packet) }))
+        }, { packet, _ -> !end.isDone && sendPcm(rate, packet) })
+        link?.let { output.targetBitrate = minOf(format.bitrate, it) }
+        run.publish(output)
     }
 
     @Synchronized private fun sendPcm(rate: Int, packet: ByteArray): Boolean {

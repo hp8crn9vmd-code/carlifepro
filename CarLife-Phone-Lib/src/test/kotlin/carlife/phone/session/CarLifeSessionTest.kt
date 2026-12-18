@@ -19,6 +19,8 @@ import carlife.phone.protocol.Wire
 import carlife.phone.security.HuAuth
 import carlife.phone.transport.TransportKind
 import carlife.phone.video.AnnexB
+import carlife.phone.video.LinkBitrate
+import carlife.phone.video.VideoQueueLimit
 import java.security.KeyPairGenerator
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicLong
@@ -722,5 +724,39 @@ class CarLifeSessionTest {
         // the same configuration again changes nothing
         s.setCodecConfig(sps2 + pps2)
         assertTrue(s.sendVideoFrame(pFrame))
+    }
+
+    @Test
+    fun overflowLowersTheLinkBitrateAndCalmRaisesItAgain() {
+        val (s, t, l) = session()
+        connect(t)
+        startVideo(s, t)
+        assertTrue(s.sendVideoFrame(idr))
+        t.queuedVideo = VideoQueueLimit.MAX_FRAMES + 1
+        assertFalse(s.sendVideoFrame(pFrame))
+        // drain not measured by the fake transport: 0.7 of 2.56 Mbit/s
+        l.await("link 1792000")
+        t.queuedVideo = 0
+        // above the last cut the first step waits the probe hold after the congestion
+        now.addAndGet(LinkBitrate.UP_AFTER_MS)
+        Thread.sleep(300)
+        assertFalse(l.events.contains("link 2240000"))
+        now.addAndGet(LinkBitrate.PROBE_HOLD_MS - LinkBitrate.UP_AFTER_MS)
+        l.await("link 2240000")
+        repeat(2) { now.addAndGet(LinkBitrate.UP_AFTER_MS) }
+        l.await("link 2560000")
+        assertEquals(1, l.count("link 2560000"))
+    }
+
+    @Test
+    fun adaptiveBitrateCanBeTurnedOff() {
+        val (s, t, l) = session(SessionConfig(device, contentEncryption = false, adaptiveBitrate = false))
+        connect(t)
+        startVideo(s, t)
+        assertTrue(s.sendVideoFrame(idr))
+        t.queuedVideo = VideoQueueLimit.MAX_FRAMES + 1
+        assertFalse(s.sendVideoFrame(pFrame))
+        Thread.sleep(300)
+        assertFalse(l.events.any { it.startsWith("link ") })
     }
 }
