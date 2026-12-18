@@ -51,7 +51,7 @@ On a slow link the session lowers the video bitrate and raises it again later (b
 ## 4. React to events
 
 * `onEvent` reports `CONNECTING → NEGOTIATING → CONNECTED → PLAYING`, `PAUSED`, `RETRYING` and finally `CLOSED` with a `Reason`. Only `LOST` and `TIMEOUT` are retried.
-* `onTouch` delivers head-unit touches; map them with `touch.fit(contentWidth, contentHeight)`.
+* `onTouch` delivers head-unit touches; map them with `touch.fit(contentWidth, contentHeight)`. A finger still down when the head unit pauses the video or the session ends gets a CANCEL first, so an injected gesture never stays pressed.
 * Callbacks run on I/O threads. Return quickly and post UI work to the main thread.
 
 ## 5. Tear down
