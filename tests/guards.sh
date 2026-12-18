@@ -47,4 +47,8 @@ git read-tree HEAD
 git update-index --add --cacheinfo "100644,$(git rev-parse b001fe9fbb5179f00ba64978423bffe7bfcc4eff:CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt),CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt"
 expect_failure ./project check
 grep -q 'CarLifeSession.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 366479678c230ec7fcd9d4595babc347508c20c5:sdk/src/Session.kt),sdk/src/Session.kt"
+expect_failure ./project check
+grep -q 'Session.kt' "$tmp/diagnostic"
 echo 'Layout and superseded-original rejection checks passed'

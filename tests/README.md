@@ -9,6 +9,7 @@
 | Bitrate control | [QA-17](../docs/QA-17-BITRATE-CONTROL.md): negotiated bitrate matrix, key-frame ceilings, delivered bitrate, constrained link without and with adaptive bitrate (`bash tests/qa17-bitrate.sh`). |
 | Audio integrity | [QA-18](../docs/QA-18-AUDIO-INTEGRITY.md): byte-exact PCM at every sample rate, packet limits, encryption, back-pressure, pause/resume (`bash tests/qa18-audio.sh`). |
 | A/V synchronization | [QA-19](../docs/QA-19-AV-SYNC.md): arrival skew of timed flashes and ticks, steady, slow link, pause/resume, reconnect, wireless (`bash tests/qa19-avsync.sh`). |
+| Touch accuracy | [QA-20](../docs/QA-20-TOUCH-ACCURACY.md): both touch modes through the engine, SDK aspect-fit mapping against an exact oracle (`bash tests/qa20-touch.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 

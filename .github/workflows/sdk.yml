@@ -145,6 +145,9 @@ jobs:
       - name: QA-19 A/V synchronization (steady, slow link, pause/resume, reconnect, wireless)
         run: bash tests/qa19-avsync.sh
 
+      - name: QA-20 touch accuracy (engine pass-through, SDK aspect-fit against an exact oracle)
+        run: bash tests/qa20-touch.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}
