@@ -30,13 +30,16 @@ echo "QA-36 adapter AAR: no credential-like value"
 src=(CarLife-Phone-Lib/src/main sdk/src)
 bad=0
 for p in 'Runtime.getRuntime().exec' 'ProcessBuilder' 'ObjectInputStream' 'TrustManager' 'HostnameVerifier' 'setAccessible' 'System.loadLibrary' '"http://'; do
- n=$(grep -rnF -- "$p" "${src[@]}" | wc -l)
+ n=$({ grep -rnF -- "$p" "${src[@]}" || true; } | wc -l) # grep exits 1 on no match; keep pipefail happy
  echo "QA-36 API audit: $p $n"
  if (( n )); then bad=1; fi
 done
 (( bad == 0 ))
 # Protocol-mandated cryptography (CarLife V2), reported, not changed.
-echo "QA-36 protocol crypto: $(grep -rn 'ECB' "${src[@]}" --include=*.kt | grep -c 'getInstance\|const val') ECB transformations, $(grep -rn 'getInstance("MD5")' "${src[@]}" | wc -l) MD5 digest; random from SecureRandom only: $(grep -rnw 'Random()' "${src[@]}" | grep -vc SecureRandom || true) other"
+ecb=$({ grep -rn 'ECB' "${src[@]}" --include=*.kt || true; } | { grep -c 'getInstance\|const val' || true; })
+md5=$({ grep -rn 'getInstance("MD5")' "${src[@]}" || true; } | wc -l)
+rnd=$({ grep -rnw 'Random()' "${src[@]}" || true; } | { grep -vc SecureRandom || true; })
+echo "QA-36 protocol crypto: $ecb ECB transformations, $md5 MD5 digest; random from SecureRandom only: $rnd other"
 python3 tests/qa36_deps.py "$root" "$scratch/sbom.json"
 ./project check
 git diff --exit-code HEAD
