@@ -178,6 +178,12 @@ jobs:
       - name: QA-30 short stress (5 minutes, 3 lanes, mixed media and seeded faults)
         run: bash tests/qa30-stress.sh
 
+      - name: QA-32 Android APK build (consumer app with the full and the adapter-only SDK)
+        run: bash tests/qa32-apk.sh
+
+      - name: QA-33 R8 compatibility (minified SDK behaves like the plain one)
+        run: bash tests/qa33-r8.sh
+
       - name: QA-36 security audit (redacted secret scan, API audit, SBOM and OSV advisories)
         run: bash tests/qa36-security.sh
 
