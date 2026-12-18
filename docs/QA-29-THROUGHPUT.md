@@ -41,6 +41,10 @@ Small 4 KB frames reach about 17 % of the reference: each frame is a separate wr
 
 The first version compared against a raw socket with one write per message and required 50 %. [CI run 50292939518](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50292939518) failed that bound: the GitHub runner's raw socket moved 4.6 to 4.9 GB/s with 128 KB frames (locally 2.5 GB/s), while the library moved 1.5 GB/s (30 to 32 %); with 32 KB frames it was 47 to 54 %. In-memory video on the same runner moved 15 to 19 GB/s, so the engine's own framing was not the limit. The comparison was not under equivalent conditions, as the roadmap requires: the raw socket used 2 writes per 128 KB frame where the library, by protocol, uses 9. The reference now uses the library's write boundaries and the bound is 25 % plus an absolute floor. 1.5 GB/s is still about 1,500× an 8 Mbit/s stream.
 
+## CI result
+
+[CI run 50296562660](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50296562660), PASS. In-memory video 15 to 19 GB/s. Loopback 128 KB frames 1.6 GB/s, which is 43 to 45 % of the equivalent reference (3.6 GB/s); the raw 2-write socket moved 4.8 GB/s. 32 KB frames reached 37 to 38 %. Every frame arrived and the runs agree.
+
 ## Limitations
 
 One machine, loopback TCP, no encryption, synthetic frames. No USB or Wi-Fi link, so these are not physical throughput numbers (QA-40). The six-socket wireless transport is not measured. CPU is the whole JVM process, which includes the head unit side on loopback.

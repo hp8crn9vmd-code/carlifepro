@@ -39,6 +39,10 @@ All 334 faults recovered. Heap after GC stayed between 6.2 and 7.2 MB (first thi
 
 Recovery after a drop is the SDK's 250 ms first backoff plus about 50 ms. The slowest recoveries (about 1.4 s) follow a stall, measured from the moment the head unit reads again.
 
+## CI result
+
+[CI run 50296562660](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50296562660), PASS with the same seed. 332 faults (80 drops) all recovered; recovery P50 297 to 299 ms, max 1.48 s (after a stall). Heap after GC 13.2 MB first third, 12.9 MB last third. Threads 6 → 6, fds 14 → 14.
+
 ## Limitations
 
 Loopback on one machine, synthetic media, no encryption. This is a short stress; 2 h and 8 h endurance runs are deferred to the post-stable milestone, as the roadmap says.
