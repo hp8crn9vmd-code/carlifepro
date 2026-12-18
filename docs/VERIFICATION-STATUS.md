@@ -61,7 +61,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-22 | P03 | OEM events | PASS | [5/5 parts, 16 checks, and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50259524747); [criteria](QA-22-OEM-EVENTS.md); found and fixed stale queued video after pause/start/reset and a frozen picture after a refused key frame (CLP-IMP-07); reverse camera and OEM priority stay vehicle-only (QA-40); loopback and a decoder model only. |
 | QA-23 | P04 | Session recovery | PASS | [1,000/1,000 reconnect cycles on 4 routes and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50261490180); [criteria](QA-23-SESSION-RECOVERY.md); 614 recovered with the right reason, 386 terminal never retried, no stale output, every transport closed; no defect; scripted transports. |
 | QA-24 | P04 | Concurrency | IN_PROGRESS | [1,000/1,000 close races locally](QA-24-CONCURRENCY.md) in startup, opening, negotiation, authentication, media and backoff: one CLOSED event, every link released once, 0 uncaught exceptions; no defect. CI evidence pending. |
-| QA-25 | P04 | Fault injection | NOT_RUN | — |
+| QA-25 | P04 | Fault injection | IN_PROGRESS | [10/10 fault classes locally](QA-25-FAULT-INJECTION.md): delay, fragmentation, garbage, malformed messages and stall recover; EOF, exhaustion, permission loss and codec failure end cleanly; 0 uncaught exceptions; no defect. CI evidence pending. |
 | QA-26 | P04 | Memory leak | NOT_RUN | — |
 | QA-27 | P04 | Resource leak | NOT_RUN | — |
 | QA-28 | P04 | Latency benchmark | NOT_RUN | — |

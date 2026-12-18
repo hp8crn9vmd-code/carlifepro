@@ -14,6 +14,7 @@
 | OEM events | [QA-22](../docs/QA-22-OEM-EVENTS.md): pause and stop, resume paths, seeded soak, backlog at pause, congestion recovery (`bash tests/qa22-oem-events.sh`). |
 | Session recovery | [QA-23](../docs/QA-23-SESSION-RECOVERY.md): 1,000 seeded reconnect cycles on all routes, terminal results never retried, no stale outputs (`bash tests/qa23-recovery.sh`). |
 | Concurrency | [QA-24](../docs/QA-24-CONCURRENCY.md): 1,000 seeded close races in startup, opening, negotiation, authentication, media and backoff (`bash tests/qa24-concurrency.sh`). |
+| Fault injection | [QA-25](../docs/QA-25-FAULT-INJECTION.md): ten fault classes through a byte-level proxy and the SDK route (`bash tests/qa25-faults.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 

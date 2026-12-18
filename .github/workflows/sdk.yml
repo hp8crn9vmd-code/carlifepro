@@ -160,6 +160,9 @@ jobs:
       - name: QA-24 concurrency (1,000 close races, links released once, no uncaught exception)
         run: bash tests/qa24-concurrency.sh
 
+      - name: QA-25 fault injection (delay, fragmentation, garbage, malformed, EOF, stall, exhaustion, permission, codec)
+        run: bash tests/qa25-faults.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}
