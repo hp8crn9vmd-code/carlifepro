@@ -16,6 +16,8 @@ class SessionTest {
         assertNull(tap.fit(0, 0))
         assertNull(tap.copy(points = tap.points + Point(7, 10, 400)).fit(1080, 1920))
         assertEquals(tap, tap.fit(1920, 1080))
+        // exactly on a pixel boundary: 768x432 letterboxes 1600x720 at 0.48 with 43.2 px bars; y 372 -> 685 (QA-20)
+        assertEquals(listOf(Point(0, 447, 685)), Touch(0, 768, 432, listOf(Point(0, 215, 372))).fit(1600, 720)!!.points)
     }
 
     @Test fun terminalOutcomesNeverRetry() {

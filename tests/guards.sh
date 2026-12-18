@@ -47,4 +47,20 @@ git read-tree HEAD
 git update-index --add --cacheinfo "100644,$(git rev-parse b001fe9fbb5179f00ba64978423bffe7bfcc4eff:CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt),CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt"
 expect_failure ./project check
 grep -q 'CarLifeSession.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 366479678c230ec7fcd9d4595babc347508c20c5:sdk/src/Session.kt),sdk/src/Session.kt"
+expect_failure ./project check
+grep -q 'Session.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 2d6639e1a7e543b538c2321958cd3f6dace60dfc:CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt),CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt"
+expect_failure ./project check
+grep -q 'CarLifeSession.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 5636a71b146057c91f74a42ef69c852bf45d7f5f:CarLife-Phone-Lib/src/main/kotlin/carlife/phone/transport/StreamTransport.kt),CarLife-Phone-Lib/src/main/kotlin/carlife/phone/transport/StreamTransport.kt"
+expect_failure ./project check
+grep -q 'StreamTransport.kt' "$tmp/diagnostic"
+git read-tree HEAD
+git update-index --add --cacheinfo "100644,$(git rev-parse 5636a71b146057c91f74a42ef69c852bf45d7f5f:CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt),CarLife-Phone-Lib/src/main/kotlin/carlife/phone/session/CarLifeSession.kt"
+expect_failure ./project check
+grep -q 'CarLifeSession.kt' "$tmp/diagnostic"
 echo 'Layout and superseded-original rejection checks passed'

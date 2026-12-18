@@ -104,6 +104,48 @@ class TransportTest {
     }
 
     @Test
+    fun queuedVideoIsDroppedButNotTheMessageBeingWritten() {
+        val writing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val out = RecordingOut()
+        val blocking = object : OutputStream() {
+            override fun write(b: Int) = out.write(b)
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                if (len == 8000) { writing.countDown(); release.await() }
+                out.write(b, off, len)
+            }
+        }
+        val now = java.util.concurrent.atomic.AtomicLong(1_000L)
+        val t = StreamTransport(BlockingIn(), blocking, TransportKind.USB_AOA, "test", clock = { now.get() })
+        val written = Collections.synchronizedList(ArrayList<Int>())
+        t.start({ _, _ -> }, { ch, inner -> written += if (ch == Channel.VIDEO) inner.size else -1 }, { })
+        val first = Wire.dataInner(MsgType.VIDEO_DATA, 1, ByteArray(8000 - 12))
+        t.send(Channel.VIDEO, first)
+        assertTrue(writing.await(5, TimeUnit.SECONDS))
+        t.send(Channel.VIDEO, Wire.dataInner(MsgType.VIDEO_DATA, 2, ByteArray(500)))
+        t.send(Channel.CMD, Wire.cmdInner(MsgType.FOREGROUND, null))
+        t.send(Channel.VIDEO, Wire.dataInner(MsgType.VIDEO_DATA, 3, ByteArray(600)))
+        now.addAndGet(800)
+        assertEquals(3, t.queuedVideoFrames)
+        assertEquals(800L, t.oldestVideoAgeMs)
+        assertEquals(2, t.dropQueuedVideo())
+        assertEquals(1, t.queuedVideoFrames)
+        assertEquals(8000L, t.queuedVideoBytes)
+        assertEquals(0L, t.oldestVideoAgeMs) // the message being written belongs to the old picture: its age restarts
+        now.addAndGet(50)
+        assertEquals(50L, t.oldestVideoAgeMs)
+        release.countDown()
+        val end = System.currentTimeMillis() + 5000
+        while (written.size < 2 && System.currentTimeMillis() < end) Thread.sleep(5)
+        assertEquals(listOf(8000, -1), written.toList()) // the message being written finished, the command stayed
+        assertEquals(0, t.queuedVideoFrames)
+        assertEquals(0L, t.queuedVideoBytes)
+        assertEquals(0L, t.oldestVideoAgeMs)
+        assertEquals(0, t.dropQueuedVideo())
+        t.close()
+    }
+
+    @Test
     fun slowVideoWriteLowersTheDrainRateWithoutWaitingForAWindow() {
         val firstChunk = CountDownLatch(1)
         val release = CountDownLatch(1)

@@ -142,6 +142,18 @@ jobs:
       - name: QA-18 audio integrity (PCM formats, profiles, encryption, back-pressure, pause/resume)
         run: bash tests/qa18-audio.sh
 
+      - name: QA-19 A/V synchronization (steady, slow link, pause/resume, reconnect, wireless)
+        run: bash tests/qa19-avsync.sh
+
+      - name: QA-20 touch accuracy (engine pass-through, SDK aspect-fit against an exact oracle)
+        run: bash tests/qa20-touch.sh
+
+      - name: QA-21 multi-touch and keys (ordering, gestures, interrupted gestures, key codes)
+        run: bash tests/qa21-multitouch.sh
+
+      - name: QA-22 OEM events (pause, stop, resume paths, soak, backlog, congestion recovery)
+        run: bash tests/qa22-oem-events.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

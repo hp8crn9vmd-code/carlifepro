@@ -55,6 +55,13 @@ interface Transport {
     /** Removes queued, unwritten inner messages of [channel] (never VIDEO) for which [predicate] holds. */
     fun dropQueued(channel: Int, predicate: (ByteArray) -> Boolean): Int = 0
 
+    /**
+     * Removes every VIDEO message still waiting in the queue (not the one being written) and returns how many. The
+     * head unit paused, (re)started or reset its decoder: what was encoded before can no longer be shown and would
+     * reach the decoder ahead of the next key frame. The age of the message being written starts again.
+     */
+    fun dropQueuedVideo(): Int = 0
+
     /** Video waiting to be written, including the frame currently being written. */
     val queuedVideoBytes: Long
     val queuedVideoFrames: Int
@@ -88,6 +95,20 @@ class VideoAges(private val clock: () -> Long) {
     @Synchronized
     fun written() {
         times.removeFirstOrNull()
+    }
+
+    /**
+     * [n] queued frames left without being written; they are the newest ones (FIFO). The frame still being written
+     * belongs to the picture the head unit stopped or restarted: its age starts again now, so a new key frame is not
+     * refused as a backlog for the time the head unit spent switching (QA-22 D).
+     */
+    @Synchronized
+    fun dropped(n: Int) {
+        repeat(n) { times.removeLastOrNull() }
+        if (times.isNotEmpty()) {
+            val now = clock()
+            repeat(times.size) { times.addLast(maxOf(times.removeFirst(), now)) }
+        }
     }
 
     @Synchronized

@@ -40,6 +40,8 @@ class StreamTransport(
     private val queue = LinkedBlockingQueue<Packet>()
     private val videoBytes = AtomicLong()
     private val videoFrames = AtomicInteger()
+    /** Orders video enqueues against [dropQueuedVideo], so the counters and ages match what is left. */
+    private val videoQueueLock = Any()
     @Volatile private var videoWriteStartedMs = -1L
     @Volatile private var videoWrittenBytes = 0L
 
@@ -111,12 +113,26 @@ class StreamTransport(
 
     override fun send(channel: Int, inner: ByteArray) {
         if (closed.get()) return
-        if (channel == Channel.VIDEO) {
+        if (channel == Channel.VIDEO) synchronized(videoQueueLock) {
             videoBytes.addAndGet(inner.size.toLong())
             videoFrames.incrementAndGet()
             videoAges.enqueued()
+            queue.add(Packet(channel, inner))
+        } else queue.add(Packet(channel, inner))
+    }
+
+    override fun dropQueuedVideo(): Int = synchronized(videoQueueLock) {
+        var n = 0
+        var bytes = 0L
+        queue.removeIf { p ->
+            val drop = p.channel == Channel.VIDEO
+            if (drop) { n++; bytes += p.inner.size }
+            drop
         }
-        queue.add(Packet(channel, inner))
+        videoBytes.addAndGet(-bytes)
+        videoFrames.addAndGet(-n)
+        videoAges.dropped(n)
+        n
     }
 
     override fun close() {

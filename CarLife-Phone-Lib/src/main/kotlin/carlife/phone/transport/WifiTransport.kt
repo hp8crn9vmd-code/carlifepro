@@ -335,6 +335,8 @@ class WifiTransport internal constructor(
     private val queues = sockets.keys.associateWith { LinkedBlockingQueue<ByteArray>() }
     private val videoBytes = AtomicLong()
     private val videoFrames = AtomicInteger()
+    /** Orders video enqueues against [dropQueuedVideo], so the counters and ages match what is left. */
+    private val videoQueueLock = Any()
     @Volatile private var videoWriteStartedMs = -1L
     private val drain = DrainMeter()
     private val videoAges = VideoAges(clock)
@@ -376,12 +378,27 @@ class WifiTransport internal constructor(
     override fun send(channel: Int, inner: ByteArray) {
         if (closed.get()) return
         val q = queues[channel] ?: return
-        if (channel == Channel.VIDEO) {
+        if (channel == Channel.VIDEO) synchronized(videoQueueLock) {
             videoBytes.addAndGet(inner.size.toLong())
             videoFrames.incrementAndGet()
             videoAges.enqueued()
+            q.add(inner)
+        } else q.add(inner)
+    }
+
+    override fun dropQueuedVideo(): Int = synchronized(videoQueueLock) {
+        val queue = queues[Channel.VIDEO] ?: return 0
+        var n = 0
+        var bytes = 0L
+        while (true) {
+            val inner = queue.poll() ?: break
+            n++
+            bytes += inner.size
         }
-        q.add(inner)
+        videoBytes.addAndGet(-bytes)
+        videoFrames.addAndGet(-n)
+        videoAges.dropped(n)
+        n
     }
 
     override fun dropQueued(channel: Int, predicate: (ByteArray) -> Boolean): Int {

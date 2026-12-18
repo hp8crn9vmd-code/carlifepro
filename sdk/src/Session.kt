@@ -24,14 +24,28 @@ data class Touch(val action: Int, val width: Int, val height: Int, val points: L
     /** Aspect-fit, centered content. Reject the entire gesture if any pointer is in a bar. */
     fun fit(contentWidth: Int, contentHeight: Int): Touch? {
         if (minOf(width, height, contentWidth, contentHeight) <= 0 || points.isEmpty()) return null
-        val scale = minOf(width.toDouble() / contentWidth, height.toDouble() / contentHeight)
-        val left = (width - contentWidth * scale) / 2
-        val top = (height - contentHeight * scale) / 2
+        // Exact integer arithmetic: with doubles, points that land exactly on a content pixel boundary came out one
+        // pixel short, and the first row or column of a letterboxed picture could be rejected (QA-20).
+        val w = width.toLong()
+        val h = height.toLong()
+        val cw = contentWidth.toLong()
+        val ch = contentHeight.toLong()
+        val widthLimited = w * ch <= h * cw // scale = min(w / cw, h / ch)
         return copy(width = contentWidth, height = contentHeight, points = points.map {
-            val x = (it.x - left) / scale
-            val y = (it.y - top) / scale
-            if (x < 0 || y < 0 || x >= contentWidth || y >= contentHeight) return null
-            Point(it.id, x.toInt(), y.toInt())
+            // content coordinate = numerator / denominator
+            val xn: Long
+            val xd: Long
+            val yn: Long
+            val yd: Long
+            if (widthLimited) { // full width, bars above and below
+                xn = it.x * cw; xd = w
+                yn = 2 * it.y * cw - (h * cw - ch * w); yd = 2 * w
+            } else { // full height, bars left and right
+                xn = 2 * it.x * ch - (w * ch - cw * h); xd = 2 * h
+                yn = it.y * ch; yd = h
+            }
+            if (xn < 0 || yn < 0 || xn >= cw * xd || yn >= ch * yd) return null
+            Point(it.id, (xn / xd).toInt(), (yn / yd).toInt())
         })
     }
 }
