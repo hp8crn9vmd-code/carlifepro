@@ -89,8 +89,29 @@ class MainActivity : Activity() {
         if (requestCode != CONSENT) return
         if (resultCode != RESULT_OK || data == null) { Log.i(TAG, "consent denied: nothing captured"); return }
         Log.i(TAG, "consent granted")
+        animate()
         startForegroundService(Intent(this, ProjectionService::class.java)
             .putExtra("port", capturePort).putExtra("code", resultCode).putExtra("data", data))
+    }
+
+    /**
+     * QA-35: a virtual display only renders when the screen changes, so a still screen yields almost no encoder
+     * frames. A counter redrawn every 33 ms gives the real encoder a steady 30 fps of content to capture.
+     */
+    private fun animate() {
+        val view = android.widget.TextView(this).apply { textSize = 64f; gravity = android.view.Gravity.CENTER }
+        setContentView(view)
+        var n = 0
+        val tick = object : Runnable {
+            override fun run() {
+                if (isDestroyed) return
+                n++
+                view.text = "frame $n"
+                view.setBackgroundColor(android.graphics.Color.rgb(n * 7 % 256, n * 13 % 256, n * 29 % 256))
+                view.postDelayed(this, 33)
+            }
+        }
+        view.post(tick)
     }
 
     override fun onDestroy() {

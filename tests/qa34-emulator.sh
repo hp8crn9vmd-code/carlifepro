@@ -42,7 +42,9 @@ status=0
 timeout 600s kotlin -cp "$scratch/qa34.jar:$work/sdk/build/carlifepro.jar" QA34EmulatorKt || status=$?
 if (( status )); then
  echo "QA-34 FAIL; app log:"
- adb logcat -d -v brief | grep -E 'QA32|AndroidRuntime|carlife' | tail -80
+ adb logcat -d -v brief | grep -E 'QA32|AndroidRuntime|carlife' | tail -80 || true
+ echo "QA-34 FAIL; media and error log:"
+ adb logcat -d -v brief | grep -E '^[EF]/|MediaCodec|CCodec|ACodec|OMX|Codec2|VirtualDisplay|MediaProjection' | tail -120 || true
  exit "$status"
 fi
 ./project check
