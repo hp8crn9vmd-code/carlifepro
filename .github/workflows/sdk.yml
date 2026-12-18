@@ -172,6 +172,9 @@ jobs:
       - name: QA-28 latency benchmark (loopback P50/P95/P99, two runs compared)
         run: bash tests/qa28-latency.sh
 
+      - name: QA-29 throughput benchmark (in-memory and loopback against a reference socket)
+        run: bash tests/qa29-throughput.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

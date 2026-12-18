@@ -18,6 +18,7 @@
 | Memory leak | [QA-26](../docs/QA-26-MEMORY-LEAK.md): heap after GC over 400 projection cycles and a 36,000-frame session against declared budgets (`bash tests/qa26-memory.sh`). |
 | Resource leak | [QA-27](../docs/QA-27-RESOURCE-LEAK.md): library threads, sockets and file descriptors over 150 sessions on three routes (`bash tests/qa27-resources.sh`). |
 | Latency benchmark | [QA-28](../docs/QA-28-LATENCY.md): connect, handshake, first frame, frame, touch and reconnect on the loopback SDK route, two runs compared (`bash tests/qa28-latency.sh`). |
+| Throughput benchmark | [QA-29](../docs/QA-29-THROUGHPUT.md): in-memory and loopback video and audio bytes/s, frames/s, CPU and RSS against a raw reference socket, two runs compared (`bash tests/qa29-throughput.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 
