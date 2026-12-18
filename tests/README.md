@@ -6,6 +6,7 @@
 | Integration | [Packaged SDK tests](../sdk/test), D8, Android simulation, loopback USB framing, debugging tunnels, TCP6, recovery, media and touch. |
 | Video integrity | [QA-15](../docs/QA-15-VIDEO-INTEGRITY.md): real libx264 streams through the session and a loopback transport, byte-exact and frame-exact (`bash tests/qa15-video.sh`). |
 | Frame pacing | [QA-16](../docs/QA-16-FRAME-PACING.md): FPS, jitter, latency, slow and stopped head unit, key frame recovery (`bash tests/qa16-pacing.sh`). |
+| Bitrate control | [QA-17](../docs/QA-17-BITRATE-CONTROL.md): negotiated bitrate matrix, key-frame ceilings, delivered bitrate, constrained link (`bash tests/qa17-bitrate.sh`). |
 | Extended | [Python head-unit tests](../CarLife-Phone-Lib/tools/headunit-emulator/tests). Use Python 3.10+ with pytest, verified with 8.4.2. |
 | Layout | Run `bash tests/guards.sh` to check refusals in a disposable Git index. |
 
