@@ -34,9 +34,9 @@ private object Criteria {
     const val RECOVERY_MS = 1_600.0
     const val ADAPT_REACTION_MS = 1_500.0 // slow link -> first lower link bitrate
     // slow link -> last change while it stays slow. Two cuts a second apart, each followed at the next key frame
-    // (GOP 1 s) and seen as congestion only once 500 ms have queued: about 3-4 s. The slow link lasts 9 s, so the
-    // last 3 s start at least 1 s (one GOP) after the latest allowed settle.
-    const val ADAPT_SETTLE_MS = 5_000.0
+    // (GOP 1 s) and seen as congestion only once 500 ms have queued: 2.2 s locally, 4.1 s on a CI runner. The slow
+    // link lasts 10 s, so the last 3 s start at least 1 s (one GOP) after the latest allowed settle.
+    const val ADAPT_SETTLE_MS = 6_000.0
     // Once adapted, every frame is accepted and none waits longer than the engine's own queue bound (500 ms).
     const val ADAPT_STEADY_LATENCY_MS = 500.0
     // Link back to full speed -> negotiated bitrate again. Above the rate of the last cut the session
@@ -428,9 +428,9 @@ private fun partE(dir: File, work: File): Int {
         val linkRate = negotiated / 8L / 2
         var slowStart = 0L
         var slowEnd = 0L
-        val (sends, refused, refusedAt) = link.produce(ladder, 1_050) { i ->
+        val (sends, refused, refusedAt) = link.produce(ladder, 1_080) { i ->
             if (i == 90) { link.hu.rate = linkRate; slowStart = now() }
-            if (i == 360) { link.hu.rate = 0; slowEnd = now() }
+            if (i == 390) { link.hu.rate = 0; slowEnd = now() }
         }
         waitFor("all accepted frames") { link.hu.snapshot().first.size >= sends.size }
         val (arrivals, _) = link.hu.snapshot()
