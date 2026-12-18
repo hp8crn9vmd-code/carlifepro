@@ -169,6 +169,9 @@ jobs:
       - name: QA-27 resource leak (threads, sockets, file descriptors over 3 routes and 5 endings)
         run: bash tests/qa27-resources.sh
 
+      - name: QA-28 latency benchmark (loopback P50/P95/P99, two runs compared)
+        run: bash tests/qa28-latency.sh
+
       - name: QA-04 independent artifact integrity
         env:
           GH_TOKEN: ${{ github.token }}

@@ -64,7 +64,7 @@ Status values: NOT_RUN, IN_PROGRESS, PASS, FAIL, BLOCKED, N/A (approved only). U
 | QA-25 | P04 | Fault injection | PASS | [10/10 fault classes and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50280838778); [criteria](QA-25-FAULT-INJECTION.md); delay, fragmentation, garbage, malformed messages, stall and listener faults recover; EOF, exhaustion, permission loss and codec failure end cleanly; 0 uncaught exceptions; no defect. |
 | QA-26 | P04 | Memory leak | PASS | [Heap flat in CI and full regression](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50283001189); [criteria](QA-26-MEMORY-LEAK.md): 400 projection cycles +32 B/cycle (budget 1 KiB), a 36,000-frame session +26 B per 1,000 frames (budget 2 KiB), threads back to warm-up; series in the log; no defect; desktop JVM heap only. |
 | QA-27 | P04 | Resource leak | IN_PROGRESS | [150 cycles over 3 routes and 5 endings locally](QA-27-RESOURCE-LEAK.md): no library thread alive 2 s after any end; file descriptors and threads back to baseline (12, 6); no defect. CI evidence pending. |
-| QA-28 | P04 | Latency benchmark | NOT_RUN | — |
+| QA-28 | P04 | Latency benchmark | IN_PROGRESS | [Loopback P50/P95/P99 locally](QA-28-LATENCY.md): handshake 0.7/1.2/4.5 ms, first frame 0.2/3.3/4.4 ms, frame 0.3/0.4/0.7 ms, touch 0.1/0.3/0.5 ms, reconnect 253/254/255 ms (250 ms backoff); two runs agree; not physical latency. CI evidence pending. |
 | QA-29 | P04 | Throughput benchmark | NOT_RUN | — |
 | QA-30 | P04 | Short stress | NOT_RUN | — |
 | QA-31 | P05 | Combined SDK | NOT_RUN | — |
