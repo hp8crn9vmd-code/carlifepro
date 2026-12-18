@@ -22,6 +22,10 @@ The series (part, cycles or frames, heap bytes, RSS kB, threads) is written to `
 
 The measured growth is under 4 % of the budget. Part A gains about 18 KiB once, between the first and second points (JIT and class data), then stays flat. Each run takes about 40 s. No defect was found.
 
+## Result (CI)
+
+[Run 50283001189](https://github.com/hp8crn9vmd-code/carlifepro/actions/runs/50283001189): heap after warm-up 10,375 KiB, then 10,395 KiB after 400 cycles (+32 B per cycle). The long session stayed at 10,765–10,766 KiB (+26 B per 1,000 frames). Threads were 7 at every point.
+
 ## Limitations
 
 * Desktop JVM heap only. The Android ART heap and native MediaCodec and display buffers are not measured (QA-34).
